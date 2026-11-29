@@ -16027,7 +16027,9 @@
       "eligibleVehicles": "Aerozep",
       "effect": "Pontos fracos não podem ser alvo de Aimed Shot."
     },
-    "dataOrigin": "Verified"
+    "dataOrigin": "Verified",
+    "price": 5000,
+    "priceCategory": "Luxury"
   },
   {
     "ruleSystem": "CyberpunkRed",
@@ -16045,7 +16047,9 @@
       "eligibleVehicles": "Aerozep ou Iate",
       "effect": "Guarda um veículo a bordo."
     },
-    "dataOrigin": "Verified"
+    "dataOrigin": "Verified",
+    "price": 5000,
+    "priceCategory": "Luxury"
   },
   {
     "ruleSystem": "CyberpunkRed",
@@ -16063,7 +16067,9 @@
       "eligibleVehicles": "Veículos terrestres e aquáticos",
       "effect": "Pontos fracos não podem ser alvo de Aimed Shot."
     },
-    "dataOrigin": "Verified"
+    "dataOrigin": "Verified",
+    "price": 1000,
+    "priceCategory": "VeryExpensive"
   },
   {
     "ruleSystem": "CyberpunkRed",
@@ -16081,7 +16087,9 @@
       "eligibleVehicles": "Todos os veículos",
       "effect": "Proteção contra gás e aerossóis."
     },
-    "dataOrigin": "Verified"
+    "dataOrigin": "Verified",
+    "price": 1000,
+    "priceCategory": "VeryExpensive"
   },
   {
     "ruleSystem": "CyberpunkRed",
@@ -16099,7 +16107,9 @@
       "eligibleVehicles": "Terrestres e aquáticos, exceto motos e jetskis",
       "effect": "Navegação submersa."
     },
-    "dataOrigin": "Verified"
+    "dataOrigin": "Verified",
+    "price": 5000,
+    "priceCategory": "Luxury"
   },
   {
     "ruleSystem": "CyberpunkRed",
@@ -16117,7 +16127,9 @@
       "eligibleVehicles": "Aerozep ou Iate",
       "effect": "+100 a +380 SDP conforme os cômodos."
     },
-    "dataOrigin": "Verified"
+    "dataOrigin": "Verified",
+    "price": 5000,
+    "priceCategory": "Luxury"
   },
   {
     "ruleSystem": "CyberpunkRed",
@@ -22152,6 +22164,59 @@
   {
     "ruleSystem": "CyberpunkRed",
     "source": "Danger Gal Dossier",
+    "slug": "sovoil-mi-60",
+    "name": "SovOil Mi-60",
+    "category": "vehicles",
+    "manufacturer": "SovOil",
+    "description": "Trauma Team Squad NC4-2's SovOil Mi-60 is an AV-4 Multipurpose Aerodyne with an Armored Chassis, Bulletproof Glass, a Heavy Chassis, NOS, an Onboard Machine Gun, an Onboard Rocket Pod, and a Seating Upgrade. A surplus aerodyne left rotting since before the 4th Corporate War, rebuilt by Rockabye's Nomad family.",
+    "notes": "Conferido com Danger Gal Dossier, p. 120. Nomad Access 10.",
+    "price": 65000,
+    "priceCategory": "SuperLuxury",
+    "page": 120,
+    "tags": [
+      "Nomad Access 10"
+    ],
+    "attributes": {
+      "vehicleType": "Aerodyne",
+      "speedMove": 40,
+      "topSpeedMph": 200,
+      "seats": 8,
+      "sdp": 120,
+      "armorSp": 13,
+      "motoRank": 10,
+      "includedUpgrades": "Armored Chassis, Bulletproof Glass, Heavy Chassis, NOS, Onboard Machine Gun, Onboard Rocket Pod e Seating Upgrade."
+    },
+    "dataOrigin": "Verified"
+  },
+  {
+    "ruleSystem": "CyberpunkRed",
+    "source": "Danger Gal Dossier",
+    "slug": "diego-motors-chupacabra-speed-demon",
+    "name": "Diego Motors Chupacabra (Speed Demon)",
+    "category": "vehicles",
+    "manufacturer": "Diego Motors",
+    "description": "Speed Demon's Chupacabra: a Compact Groundcar with a Combat Plow, NOS, a Heavy Chassis and a Seating Upgrade.",
+    "notes": "Conferido com Danger Gal Dossier, p. 139. Nomad Access 5. Variante do Chupacabra do Black Chrome (37.000eb, Nomad Access 4) com Combat Plow a mais.",
+    "price": 38000,
+    "priceCategory": "SuperLuxury",
+    "page": 139,
+    "tags": [
+      "Nomad Access 5"
+    ],
+    "attributes": {
+      "vehicleType": "Car",
+      "speedMove": 20,
+      "topSpeedMph": 100,
+      "seats": 6,
+      "sdp": 70,
+      "motoRank": 5,
+      "includedUpgrades": "Combat Plow, NOS, Heavy Chassis e Seating Upgrade."
+    },
+    "dataOrigin": "Verified"
+  },
+  {
+    "ruleSystem": "CyberpunkRed",
+    "source": "Danger Gal Dossier",
     "tags": [],
     "manufacturer": "Rocklin Augmentics",
     "category": "gear",
@@ -26826,6 +26891,72 @@
       "sideEffects": "Efeito secundário (DV15): a Humanidade não volta e o usuário fica viciado em Black Lace (REF -2 fora do efeito)."
     },
     "notes": "Conferido com Interface RED Volume 5, p. 129. Ausente do compêndio.",
+    "dataOrigin": "Verified"
+  },
+  {
+    "ruleSystem": "CyberpunkRed",
+    "source": "Invented Tech Upgrades",
+    "slug": "flashbulb-beacon-vehicle",
+    "name": "Flashbulb Beacon",
+    "category": "vehicle-upgrades",
+    "manufacturer": null,
+    "description": "Invented Tech Upgrade. Must be installed in a Heavy Chassis Vehicle Upgrade. As an Action, the user can force a target with functional meat eyes or cyberoptics within 50 m/yds to make a DV15 Resist Torture/Drugs Check. If they fail, they suffer the Damaged Eye Critical Injury for 1 minute. Sufficient protection, such as an Anti-Dazzle Cybereye option, protects against this effect. The Flashbulb Beacon can be operated by a vehicle's driver or someone in the front passenger seat.",
+    "notes": "Conferido com Invented Tech Upgrades, p. 8. Upgrade DV21; Cost #1 = custo do item, Cost #2 = 500eb.",
+    "price": 500,
+    "priceCategory": "Expensive",
+    "page": 8,
+    "tags": [
+      "Invented Tech Upgrade"
+    ],
+    "attributes": {
+      "upgradeType": "Vehicle",
+      "eligibleVehicles": "Veículos com Heavy Chassis",
+      "effect": "Com uma Ação, um alvo a até 50 m faz Resist Torture/Drugs DV15 ou sofre Damaged Eye por 1 minuto. Instalado por Tech (DV21)."
+    },
+    "dataOrigin": "Verified"
+  },
+  {
+    "ruleSystem": "CyberpunkRed",
+    "source": "Invented Tech Upgrades",
+    "slug": "metalgear-coating-vehicle",
+    "name": "MetalGear Coating",
+    "category": "vehicle-upgrades",
+    "manufacturer": null,
+    "description": "Invented Tech Upgrade. Must be installed in Armored Chassis Vehicle Upgrade. The vehicle's Speed (Combat) is reduced by 5 MOVE. The SP rating of the Armored Chassis is increased by +3.",
+    "notes": "Conferido com Invented Tech Upgrades, p. 8. Upgrade DV24; Cost #1 = custo do item, Cost #2 = 1.000eb.",
+    "price": 1000,
+    "priceCategory": "VeryExpensive",
+    "page": 8,
+    "tags": [
+      "Invented Tech Upgrade"
+    ],
+    "attributes": {
+      "upgradeType": "Vehicle",
+      "eligibleVehicles": "Veículos com Armored Chassis",
+      "effect": "SP do Armored Chassis +3; velocidade de combate −5 MOVE. Instalado por Tech (DV24)."
+    },
+    "dataOrigin": "Verified"
+  },
+  {
+    "ruleSystem": "CyberpunkRed",
+    "source": "Invented Tech Upgrades",
+    "slug": "self-driving-vehicle",
+    "name": "Self-Driving Vehicle",
+    "category": "vehicle-upgrades",
+    "manufacturer": null,
+    "description": "Invented Tech Upgrade. Must be installed in a Communications Center Vehicle Upgrade. The onboard Agent's SAAI is now capable of operating the vehicle on its own. When doing so, it has an effective Skill Base of 10.",
+    "notes": "Conferido com Invented Tech Upgrades, p. 8. Upgrade DV24; Cost #1 = custo do item, Cost #2 = 1.000eb.",
+    "price": 1000,
+    "priceCategory": "VeryExpensive",
+    "page": 8,
+    "tags": [
+      "Invented Tech Upgrade"
+    ],
+    "attributes": {
+      "upgradeType": "Vehicle",
+      "eligibleVehicles": "Veículos com Communications Center",
+      "effect": "O Agent de bordo dirige sozinho com Skill Base 10. Instalado por Tech (DV24)."
+    },
     "dataOrigin": "Verified"
   },
   {

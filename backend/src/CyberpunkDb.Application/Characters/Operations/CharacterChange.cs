@@ -35,6 +35,8 @@ public sealed class CharacterChange(CharacterSheet sheet, NpcCatalog catalog, Da
             .Concat(Sheet.Cyberware.Select(c => c.InstanceId))
             .Concat(Sheet.Injuries.Select(i => i.Id))
             .Concat(Sheet.Modifiers.Select(m => m.Id))
+            .Concat(Sheet.Vehicles.Select(v => v.Id))
+            .Concat(Sheet.Vehicles.SelectMany(v => v.Upgrades).Select(u => u.Id))
             .ToHashSet(StringComparer.Ordinal);
         for (var n = used.Count + 1; ; n++)
         {

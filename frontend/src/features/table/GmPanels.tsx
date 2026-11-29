@@ -26,6 +26,8 @@ import { NewFight } from './NewFight';
 import { BarrierControls, BarrierStock } from './BarrierStock';
 import { NumField } from './NumField';
 import { ArmorControl } from './ArmorControl';
+import { InjuryIcons } from './InjuryIcons';
+import { NpcAwareness } from '../combat/NpcAwareness';
 import { damageFormula } from './tokens';
 import { SourcePicker } from './SourcePicker';
 import { useTokenSources } from './useTokenSources';
@@ -365,7 +367,8 @@ function FighterQuick({ fighter, encounterId, sceneId, onAim }: { fighter: Encou
       </span>
       <ArmorControl armor={fighter} busy={command.isPending}
         onAdjust={(location, delta) => command.mutate({ path: `combatants/${fighter.id}/armor`, body: { location, delta } }, { onError: (e) => toast.notify(problemMessage(e), 'error') })} />
-      {fighter.injuries.length > 0 && <span className={styles.row}>{fighter.injuries.map((i) => <Badge key={i.name} tone="red">{tv(i.name)}</Badge>)}</span>}
+      {fighter.injuries.length > 0 && <InjuryIcons injuries={fighter.injuries.map((i) => i.name)} />}
+      <NpcAwareness fighter={fighter} encounterId={encounterId} className={styles.awareness} />
       <InjuryPicker busy={command.isPending} rowClass={styles.row}
         onAdd={(location, name, bonusDamage) => command.mutate({ path: `combatants/${fighter.id}/injury`, body: { location, name, bonusDamage } },
           { onSuccess: () => toast.notify(t(`${fighter.name}: ${tv(name)}.`, `${fighter.name}: ${tv(name)}.`)), onError: (e) => toast.notify(problemMessage(e), 'error') })} />
@@ -509,6 +512,16 @@ export function CombatTab({ scene, encounter, act, onSelectToken }: { scene: Sce
                 <span className={styles.row}>
                   <span className={styles.stat}>{f.hp}/{f.maxHp} HP</span>
                   <Badge tone={WOUND_TONE[f.woundState]}>{f.dead ? t('Morto', 'Dead') : WOUND_LABEL[f.woundState]}</Badge>
+                  {f.kind !== 'Pc' && (
+                    <Select className={styles.queueNameSelect} value={f.queueName == null ? 'auto' : f.queueName ? 'name' : 'mask'} disabled={command.isPending}
+                      aria-label={t(`Como os jogadores veem ${f.name} na iniciativa`, `How the players see ${f.name} in the Initiative`)}
+                      title={t('Nome na iniciativa dos jogadores. Auto: o nome enquanto veem o token, "???" se estiver oculto.', 'Name in the players’ Initiative. Auto: the name while they see the token, "???" when it is hidden.')}
+                      onChange={(e) => run(`combatants/${f.id}/queue-name`, { show: e.target.value === 'auto' ? null : e.target.value === 'name' })}>
+                      <option value="auto">{t('Auto', 'Auto')}</option>
+                      <option value="name">{t('Nome', 'Name')}</option>
+                      <option value="mask">???</option>
+                    </Select>
+                  )}
                 </span>
               </span>
               {token ? <Button variant="ghost" onClick={() => onSelectToken(token.id)}>{t('Token', 'Token')}</Button> : <span className={styles.source}>{t('sem token', 'no token')}</span>}

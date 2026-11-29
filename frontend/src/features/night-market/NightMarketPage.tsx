@@ -108,6 +108,7 @@ function CreateMarket({ rules }: { rules: NightMarketRules }) {
   const [damaged, setDamaged] = useState<number | null>(0);
   const [scam, setScam] = useState(false);
   const [related, setRelated] = useState(false);
+  const [generic, setGeneric] = useState(true);
   const [bcLetter, setBcLetter] = useState('');
   const goodsTypes = rules.rules.generator.goods.value;
   const op = rules.rules.operator;
@@ -134,7 +135,7 @@ function CreateMarket({ rules }: { rules: NightMarketRules }) {
       goods: choice === 'roll' ? null : pickedGoods, rollGoods: choice === 'roll',
       lines: Object.keys(typed).length ? typed : null,
       organizer: { name: organizer, operatorRank: rank, trading },
-      options: { damagedPercent: damaged ?? 0, scam, includeRelated: related, blackChromeLetter: bcLetter || null },
+      options: { damagedPercent: damaged ?? 0, scam, includeRelated: related, genericLines: generic, blackChromeLetter: bcLetter || null },
       midnight,
     };
   };
@@ -245,6 +246,7 @@ function CreateMarket({ rules }: { rules: NightMarketRules }) {
           <div className={styles.row}>
             {(damaged ?? 0) > 0 && <Switch checked={scam} onChange={setScam} label={t('Golpe: vender os Damaged como novos', 'Scam: sell the Damaged ones as new')} />}
             <Switch checked={related} onChange={setRelated} label={t('Itens de outros livros por tipo (regra complementar)', 'Items from other books by type (complementary rule)')} />
+            <Switch checked={generic} onChange={setGeneric} label={t('Linhas genéricas: cada categoria sorteada ("Cyberware externo de 500eb ou menos") também fica aberta para qualquer item dela', 'Generic lines: each rolled category ("External Cyberware of 500eb or less") also stays open for any item of it')} />
             {preset.kind !== 'MidnightMarket' && (
               <Switch checked={midnight} onChange={setMidnight} label={`Midnight Market (Operator ${tv(op.midnightMarketRank.value)}+)`} />
             )}

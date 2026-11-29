@@ -73,8 +73,12 @@ public sealed record Combatant
     public List<string> Destroyed { get; init; } = [];
     // "spotWeakness", "damageDeflection"; cleared each Round
     public List<string> RoundFlags { get; init; } = [];
-    // Evasion defenses already rolled this Round (house rule penalty); cleared each Round
+    // Evasion defenses already rolled (house rule penalty); cleared when the fighter's own Turn starts
     public int DodgesThisRound { get; init; }
+    // name shown to the players' Initiative queue: null = name while they see the token, "???" otherwise; true = name; false = "???"
+    public bool? QueueName { get; init; }
+    // NPC Solo: Combat Awareness points set by the GM (PCs keep them on the sheet)
+    public Dictionary<string, int> Awareness { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     // implants switched on in this fight (Sandevistan, Berserk...): slug -> until when and what it moved
     public Dictionary<string, ActiveCyberState> ActiveCyber { get; init; } = [];
 }
@@ -102,6 +106,9 @@ public sealed record CombatSnapshot
     public bool? FullSpVsMeleeHead { get; init; }
     public bool Cyberarm { get; init; }
     public List<CombatWeapon> Weapons { get; init; } = [];
+    // the NPC's Role and Rank (a Solo gets Combat Awareness, CP:R p.146)
+    public string? Role { get; init; }
+    public int RoleRank { get; init; }
 }
 
 public sealed record CombatWeapon

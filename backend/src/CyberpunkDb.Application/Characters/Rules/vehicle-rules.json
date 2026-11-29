@@ -1,0 +1,205 @@
+{
+  "about": "Veículos da ficha: Family Motorpool do Nomad (CP:R p.161-165), Nomad Access (Black Chrome p.9), upgrades e seus limites, reparo (CP:R p.140), upgrades de Tech (CP:R p.148-149, Invented Tech Upgrades p.8), manutenção opcional (Interface RED 5 p.3-11) e Garagem do QG (No Place Like Home p.3). Estatísticas base vêm do catálogo; nomeados já trazem os upgrades incluídos nos números.",
+  "classes": {
+    "source": "CP:R p.163-165 (tipos de veículo das restrições de upgrade)",
+    "byType": {
+      "Bicycle": "bicycle", "Motorcycle": "bike", "Car": "groundcar", "SportsCar": "groundcar", "Tactical": "groundcar",
+      "Aerodyne": "av", "Boat": "boat", "Helicopter": "helicopter", "Aerozep": "aerozep", "Gyrocopter": "gyro", "Hoverboard": "hoverboard"
+    },
+    "bySlug": { "jetski": "jetski", "cabin-cruiser": "cabinCruiser", "yacht": "yacht" },
+    "domains": {
+      "land": ["bike", "groundcar", "bicycle", "hoverboard"],
+      "sea": ["jetski", "boat", "cabinCruiser", "yacht"],
+      "air": ["gyro", "helicopter", "av", "aerozep"]
+    },
+    "labels": {
+      "bike": { "pt": "Moto", "en": "Bike" }, "groundcar": { "pt": "Carro", "en": "Groundcar" }, "bicycle": { "pt": "Bicicleta", "en": "Bicycle" },
+      "hoverboard": { "pt": "Hoverboard", "en": "Hoverboard" }, "jetski": { "pt": "Jetski", "en": "Jetski" }, "boat": { "pt": "Barco", "en": "Boat" },
+      "cabinCruiser": { "pt": "Cabin Cruiser", "en": "Cabin Cruiser" }, "yacht": { "pt": "Iate", "en": "Yacht" }, "gyro": { "pt": "Girocóptero", "en": "Gyrocopter" },
+      "helicopter": { "pt": "Helicóptero", "en": "Helicopter" }, "av": { "pt": "Aeródino (AV)", "en": "Aerodyne (AV)" }, "aerozep": { "pt": "Aerozep", "en": "Aerozep" }
+    }
+  },
+  "moto": {
+    "role": "Nomad",
+    "source": "CP:R p.161-162",
+    "note": {
+      "pt": "Cada Rank de Moto dá 1 escolha: um veículo de série de Rank igual ou menor ou um upgrade de Rank igual ou menor num veículo da família. O Moto 4 inicial conta como 4 escolhas. Os veículos são emprestados pela família: não podem ser vendidos.",
+      "en": "Each Moto Rank grants 1 pick: a stock vehicle of that Rank or lower, or an upgrade of that Rank or lower on a Family vehicle. The starting Moto 4 counts as 4 picks. Family vehicles are on loan: they can't be sold."
+    },
+    "oneOut": { "value": true, "source": "CP:R p.162", "note": "Só um veículo da família fora por vez; a troca chega na manhã seguinte se a família estiver perto." },
+    "allOutRank": 10,
+    "rank10UpgradePrice": { "value": 1000, "source": "CP:R p.162" },
+    "familyRepair": { "fee": 500, "days": 7, "source": "CP:R p.162" },
+    "excluded": ["tanson-jetboy-hoverboard", "dayton-sky-queen", "bicycle"],
+    "tiers": [
+      { "min": 1, "max": 4, "vehicles": ["compact-groundcar", "gyrocopter", "jetski", "roadbike-moto"] },
+      { "min": 5, "max": 6, "vehicles": ["helicopter", "high-perf-groundcar", "speedboat"] },
+      { "min": 7, "max": 8, "vehicles": ["av-4-aerodyne", "cabin-cruiser", "superbike"] },
+      { "min": 9, "max": 10, "vehicles": ["aerozep", "av-9-super-aerodyne", "super-groundcar", "yacht"] }
+    ]
+  },
+  "market": { "rank1": 1000, "other": 5000, "source": "CP:R p.163 (Very Expensive para upgrades de Rank 1, Luxury para os demais)" },
+  "defaultUpgradeTypes": ["Vehicle", "Room"],
+  "upgrades": {
+    "armored-chassis": { "allow": ["all"], "effects": { "sp": 13 }, "source": "CP:R p.163" },
+    "bulletproof-glass": { "allow": ["all"], "max": 2, "effects": { "glassHp": [15, 30] }, "source": "CP:R p.163" },
+    "communications-center": { "allow": ["all"], "source": "CP:R p.163" },
+    "nos-nitro": { "allow": ["all"], "max": 0, "source": "CP:R p.163" },
+    "onboard-flamethrower": { "allow": ["all"], "max": 0, "weapon": { "slug": "flamethrower", "operator": "driver" }, "source": "CP:R p.163" },
+    "onboard-machine-gun": { "allow": ["all"], "max": 0, "weapon": { "slug": "assault-rifle-padrao", "operator": "driver", "magazine": 30, "note": { "pt": "Só Autofire, voltada para a frente", "en": "Autofire only, front-facing" } }, "source": "CP:R p.163" },
+    "seating-upgrade": { "allow": ["all"], "max": 0, "maxOn": { "bike": 1, "jetski": 1, "gyro": 1 }, "effects": { "seats": 2 }, "source": "CP:R p.163" },
+    "security-upgrade": { "allow": ["all"], "source": "CP:R p.163" },
+    "smuggling-upgrade": { "allow": ["all"], "max": 0, "maxOn": { "bike": 1, "jetski": 1, "gyro": 1 }, "source": "CP:R p.163" },
+    "heavy-chassis": { "allow": ["all"], "deny": ["bike", "jetski", "gyro"], "effects": { "sdp": 20 }, "source": "CP:R p.164" },
+    "onboard-rocket-pod": { "allow": ["all"], "deny": ["bike", "jetski", "gyro"], "requires": ["heavy-chassis"], "max": 0, "weapon": { "slug": "rocket-launcher-padrao", "operator": "driver", "magazine": 3 }, "source": "CP:R p.164" },
+    "onboard-weapon-mount": {
+      "allow": ["all"], "deny": ["bike", "jetski", "gyro"], "requires": ["heavy-chassis"], "max": 1, "maxOn": { "cabinCruiser": 0, "yacht": 0, "aerozep": 0 },
+      "unlimitedWith": "housing-capacity-upgrade", "mount": true,
+      "freeWeapons": ["tsunami-arms-helix", "rhinemetall-emg-86-railgun", "militech-cowboy-u-56"],
+      "source": "CP:R p.164"
+    },
+    "onboard-melee-weapon": { "allow": ["land", "sea"], "max": 0, "weapon": { "slug": "very-heavy-melee-weapon", "operator": "driver" }, "source": "CP:R p.164" },
+    "hover-upgrade": { "allow": ["land"], "source": "CP:R p.164" },
+    "av-4-engine-upgrade": { "allow": ["land"], "source": "CP:R p.164" },
+    "combat-plow": { "allow": ["land", "sea"], "deny": ["bike", "jetski"], "source": "CP:R p.164" },
+    "enhanced-interface-plug-integration": { "allow": ["bike"], "source": "CP:R p.165" },
+    "deployable-spike-strip": { "allow": ["groundcar"], "max": 0, "source": "CP:R p.165" },
+    "housing-capacity-upgrade": {
+      "allow": ["aerozep", "av", "cabinCruiser", "groundcar", "yacht"], "max": 0,
+      "requiresFor": { "compact-groundcar": ["heavy-chassis"], "high-perf-groundcar": ["heavy-chassis"] },
+      "effects": { "rooms": 1 }, "source": "CP:R p.165"
+    },
+    "aerozep-selfsealing-gasbag": { "allow": ["aerozep"], "source": "12 Days of Vehiclemas p.16" },
+    "hangar-vehicle-upgrade": { "allow": ["aerozep", "yacht"], "max": 0, "source": "12 Days of Vehiclemas p.16" },
+    "titanic-hull": { "allow": ["aerozep", "yacht"], "effects": { "sdpByRooms": [{ "min": 1, "sdp": 100 }, { "min": 5, "sdp": 180 }, { "min": 9, "sdp": 250 }, { "min": 13, "sdp": 380 }] }, "source": "12 Days of Vehiclemas p.16" },
+    "reinforced-hull-tires": { "allow": ["land", "sea"], "source": "12 Days of Vehiclemas p.16" },
+    "sealed-environment": { "allow": ["all"], "source": "12 Days of Vehiclemas p.16" },
+    "submersible-upgrade": { "allow": ["land", "sea"], "deny": ["bike", "jetski"], "source": "12 Days of Vehiclemas p.16" },
+    "luxury-vehicle-room": { "allow": ["cabinCruiser", "yacht", "aerozep"], "max": 0, "effects": { "rooms": 1 }, "source": "12 Days of Vehiclemas p.16" },
+    "complex-vehicle-room": { "allow": ["cabinCruiser", "yacht", "aerozep"], "max": 0, "effects": { "rooms": 1 }, "source": "12 Days of Vehiclemas p.16" },
+    "flashbulb-beacon-vehicle": { "allow": ["all"], "requires": ["heavy-chassis"], "techOnly": true, "techDv": 21, "source": "Invented Tech Upgrades p.8" },
+    "metalgear-coating-vehicle": { "allow": ["all"], "requires": ["armored-chassis"], "techOnly": true, "techDv": 24, "effects": { "sp": 3, "move": -5 }, "source": "Invented Tech Upgrades p.8" },
+    "self-driving-vehicle": { "allow": ["all"], "requires": ["communications-center"], "techOnly": true, "techDv": 24, "source": "Invented Tech Upgrades p.8" },
+    "bicycle-bottle-dynamo": { "allow": ["bicycle"], "source": "Interface RED 3 p.78" },
+    "bicycle-bulletproof-glass": { "allow": ["bicycle"], "requires": ["bicycle-enclosure"], "effects": { "glassHp": [7] }, "source": "Interface RED 3 p.78" },
+    "bicycle-cycle-armor": { "allow": ["bicycle"], "requires": ["bicycle-reinforced-frame"], "effects": { "sp": 7 }, "source": "Interface RED 3 p.78" },
+    "bicycle-electric-pedal-assist": { "allow": ["bicycle"], "source": "Interface RED 3 p.78" },
+    "bicycle-enclosure": { "allow": ["bicycle"], "conflicts": ["bicycle-folding-frame"], "source": "Interface RED 3 p.78" },
+    "bicycle-extended-seat": { "allow": ["bicycle"], "effects": { "seats": 1 }, "source": "Interface RED 3 p.78" },
+    "bicycle-folding-frame": { "allow": ["bicycle"], "conflicts": ["bicycle-enclosure", "bicycle-reinforced-frame", "bicycle-smuggling-compartment"], "source": "Interface RED 3 p.78" },
+    "bicycle-gun-mount": { "allow": ["bicycle"], "source": "Interface RED 3 p.78" },
+    "bicycle-neon-lighting": { "allow": ["bicycle"], "source": "Interface RED 3 p.79" },
+    "bicycle-reinforced-frame": { "allow": ["bicycle"], "conflicts": ["bicycle-folding-frame"], "effects": { "sdp": 5 }, "source": "Interface RED 3 p.79" },
+    "bicycle-security-system": { "allow": ["bicycle"], "source": "Interface RED 3 p.79" },
+    "bicycle-smuggling-compartment": { "allow": ["bicycle"], "conflicts": ["bicycle-folding-frame"], "source": "Interface RED 3 p.79" },
+    "bicycle-stunt-frame": { "allow": ["bicycle"], "source": "Interface RED 3 p.79" },
+    "bicycle-trailer": { "allow": ["bicycle"], "source": "Interface RED 3 p.79" }
+  },
+  "vehicles": {
+    "bicycle": {
+      "upgradeTypes": ["Bicycle"],
+      "traits": [{ "pt": "Pilotada com Athletics; consertada com Basic Tech; velocidade pelo BODY (abaixo de 4: 8 MOVE; 4-7: 10; 8+: 15); batida 3d6 em vez de 6d6; sem Interface Plugs.", "en": "Ridden with Athletics; repaired with Basic Tech; speed by BODY (under 4: 8 MOVE; 4-7: 10; 8+: 15); crashes deal 3d6 instead of 6d6; no Interface Plugs." }]
+    },
+    "cabin-cruiser": { "rooms": 2 },
+    "yacht": { "rooms": 4 },
+    "aerozep": { "rooms": 2 },
+    "dayton-m405-adzep": { "rooms": 1, "included": [{ "slug": "communications-center" }] },
+    "dayton-sky-queen": {
+      "rooms": 91,
+      "included": [{ "slug": "aerozep-selfsealing-gasbag" }, { "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }, { "slug": "communications-center" }, { "slug": "hangar-vehicle-upgrade", "count": 2 }, { "slug": "heavy-chassis" }, { "slug": "onboard-rocket-pod", "count": 4 }, { "slug": "sealed-environment" }, { "slug": "titanic-hull" }, { "slug": "onboard-weapon-mount", "count": 2 }]
+    },
+    "highway-master-artemis": {
+      "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }],
+      "traits": [{ "pt": "Capota: uma Ação abre ou fecha; fechada vale Bulletproof Glass x2. Supercharge: uma Ação vira Superbike por 10 minutos; usar duas vezes no mesmo dia destrói a moto no fim da segunda.", "en": "Canopy: an Action opens or closes it; closed it counts as Bulletproof Glass x2. Supercharge: an Action makes it a Superbike for 10 minutes; twice in one day destroys the bike at the end of the second run." }]
+    },
+    "quadra-thunder-x": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "nos-nitro" }] },
+    "street-king-combat": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }, { "slug": "heavy-chassis" }, { "slug": "nos-nitro" }, { "slug": "seating-upgrade" }] },
+    "zonda-metrocar": {
+      "incompatible": ["heavy-chassis", "seating-upgrade"],
+      "traits": [{ "pt": "Com AV-4 Engine Upgrade voa na mesma velocidade; a velocidade não pode ser melhorada por Tech.", "en": "With an AV-4 Engine Upgrade it flies at the same speed; a Tech can't upgrade its speed." }]
+    },
+    "zetatech-aerovox-av-4": { "included": [{ "slug": "heavy-chassis" }] },
+    "zetatech-aerocop": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }, { "slug": "heavy-chassis" }, { "slug": "onboard-machine-gun" }] },
+    "americar-armadillo": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }, { "slug": "heavy-chassis" }, { "slug": "housing-capacity-upgrade" }, { "slug": "reinforced-hull-tires" }, { "slug": "seating-upgrade" }] },
+    "new-american-motors-ambunaught-m2": {
+      "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "heavy-chassis" }, { "slug": "hover-upgrade" }, { "slug": "reinforced-hull-tires" }, { "slug": "sealed-environment" }],
+      "traits": [{ "pt": "Baia médica com 4 leitos: 2 Cryopumps, Medscanner, Medtech Bag, Tech Bag e Techscanner.", "en": "Medical bay with 4 beds: 2 Cryopumps, Medscanner, Medtech Bag, Tech Bag and Techscanner." }]
+    },
+    "tetracorp-america-luxus-15": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }, { "slug": "sealed-environment" }, { "slug": "security-upgrade" }], "traits": [{ "pt": "Security Upgrade sem camuflagem; vem com um Drink Master 3000.", "en": "Security Upgrade without the cloak; comes with a Drink Master 3000." }] },
+    "zonda-r400-trail": {
+      "incompatible": ["seating-upgrade"],
+      "traits": [{ "pt": "Com AV-4 Engine Upgrade voa na mesma velocidade; a velocidade não pode ser melhorada por Tech.", "en": "With an AV-4 Engine Upgrade it flies at the same speed; a Tech can't upgrade its speed." }]
+    },
+    "militech-f-152-autocopter": { "included": [{ "slug": "onboard-machine-gun" }], "incompatible": ["bulletproof-glass", "seating-upgrade", "sealed-environment", "security-upgrade"], "traits": [{ "pt": "Cabine aberta.", "en": "Open cockpit." }] },
+    "vmw-aerojeep": { "included": [{ "slug": "av-4-engine-upgrade" }, { "slug": "heavy-chassis" }, { "slug": "seating-upgrade" }, { "slug": "onboard-weapon-mount" }], "incompatible": ["bulletproof-glass", "sealed-environment", "security-upgrade"], "traits": [{ "pt": "O suporte de arma pesada vem vazio.", "en": "The heavy weapon mount comes empty." }] },
+    "hydrosubsidium-bimac": { "included": [{ "slug": "enhanced-interface-plug-integration" }, { "slug": "nos-nitro" }, { "slug": "onboard-machine-gun" }, { "slug": "security-upgrade" }] },
+    "highland-defense-ullapool-raider": { "included": [{ "slug": "armored-chassis" }, { "slug": "onboard-rocket-pod" }], "incompatible": ["sealed-environment", "bulletproof-glass", "heavy-chassis", "submersible-upgrade"] },
+    "thelas-triaina-patrol-boat": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "combat-plow" }, { "slug": "onboard-machine-gun", "count": 2 }, { "slug": "reinforced-hull-tires" }, { "slug": "sealed-environment" }, { "slug": "seating-upgrade" }], "incompatible": ["submersible-upgrade"] },
+    "zetatech-moray": { "included": [{ "slug": "heavy-chassis" }, { "slug": "nos-nitro" }, { "slug": "onboard-rocket-pod" }, { "slug": "submersible-upgrade" }] },
+    "dayton-sh-45-patroller": { "included": [{ "slug": "bulletproof-glass" }], "incompatible": ["seating-upgrade"] },
+    "dayton-sh-45-patroller-law": { "included": [{ "slug": "bulletproof-glass", "count": 2 }, { "slug": "onboard-machine-gun" }], "incompatible": ["seating-upgrade"] },
+    "dayton-tdt-004": { "included": [{ "slug": "heavy-chassis" }, { "slug": "seating-upgrade", "count": 2 }] },
+    "tanson-bellhop": { "incompatible": ["seating-upgrade"], "traits": [{ "pt": "Uma Ação dobra ou desdobra numa mala de rodinhas.", "en": "Folds into or out of a wheeled suitcase with an Action." }] },
+    "zetatech-destination": { "incompatible": ["heavy-chassis", "seating-upgrade"] },
+    "zetatech-herakles": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "heavy-chassis" }, { "slug": "seating-upgrade" }, { "slug": "onboard-machine-gun" }, { "slug": "onboard-weapon-mount" }], "traits": [{ "pt": "O suporte vem com um Militech Cowboy U-56.", "en": "The mount comes with a Militech Cowboy U-56." }] },
+    "americar-econocompact": { "incompatible": ["heavy-chassis", "seating-upgrade"] },
+    "americar-family-star-van": { "included": [{ "slug": "seating-upgrade" }] },
+    "diego-motors-chupacabra": { "included": [{ "slug": "heavy-chassis" }, { "slug": "nos-nitro" }, { "slug": "seating-upgrade" }] },
+    "diego-motors-chupacabra-speed-demon": { "included": [{ "slug": "combat-plow" }, { "slug": "nos-nitro" }, { "slug": "heavy-chassis" }, { "slug": "seating-upgrade" }] },
+    "diego-motors-range-trike": { "included": [{ "slug": "armored-chassis" }, { "slug": "heavy-chassis" }], "incompatible": ["seating-upgrade"] },
+    "the-grundy": { "included": [{ "slug": "armored-chassis" }, { "slug": "combat-plow" }, { "slug": "heavy-chassis" }] },
+    "the-harriet-100": { "included": [{ "slug": "smuggling-upgrade" }] },
+    "the-harveymerc": { "included": [{ "slug": "onboard-machine-gun" }, { "slug": "onboard-rocket-pod" }] },
+    "kaukaz-volkhov": { "included": [{ "slug": "armored-chassis" }, { "slug": "heavy-chassis" }, { "slug": "onboard-weapon-mount" }], "traits": [{ "pt": "O suporte vem com uma Techtronika BMG-500 e 500 tiros de munição de rifle.", "en": "The mount comes with a Techtronika BMG-500 and 500 rounds of rifle ammo." }] },
+    "makigai-ebi": { "incompatible": ["heavy-chassis"] },
+    "militech-gorgon-security-van": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "seating-upgrade" }] },
+    "the-zacatzontli-pickup-truck": { "included": [{ "slug": "heavy-chassis" }, { "slug": "housing-capacity-upgrade" }], "traits": [{ "pt": "Vem com WorldSat Aerial Sphere, Mr. Biscuit e 5 AirWell 50.", "en": "Comes with a WorldSat Aerial Sphere, Mr. Biscuit and 5 AirWell 50." }] },
+    "the-paladin-500": { "included": [{ "slug": "armored-chassis" }, { "slug": "nos-nitro", "count": 2 }, { "slug": "onboard-machine-gun", "count": 2 }] },
+    "tanson-jetboy-hoverboard": { "upgradeTypes": [], "traits": [{ "pt": "Sempre sem as mãos, como com Interface Plugs; manobras usam Athletics. Não aceita upgrades de Nomad nem de Tech.", "en": "Always hands-free, as with Interface Plugs; maneuvers use Athletics. Takes no Nomad or Tech upgrades." }] },
+    "tetracorp-america-megahauler": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass", "count": 2 }, { "slug": "communications-center" }, { "slug": "combat-plow" }, { "slug": "heavy-chassis" }, { "slug": "housing-capacity-upgrade" }, { "slug": "security-upgrade" }, { "slug": "smuggling-upgrade", "count": 3 }], "traits": [{ "pt": "Security só com as fechaduras biométricas, sem camuflagem.", "en": "Security with the biometric locks only, no cloak." }] },
+    "tetracorp-america-badger-corporate-bus": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "heavy-chassis" }, { "slug": "seating-upgrade", "count": 4 }, { "slug": "security-upgrade" }], "traits": [{ "pt": "Vem com um Drink Master 3000 e 2 Banshee Microphones.", "en": "Comes with a Drink Master 3000 and 2 Banshee Microphones." }] },
+    "yangs-wheels-rickshaw": { "included": [{ "slug": "seating-upgrade" }], "traits": [{ "pt": "Uma Ação solta a carroceria de 2 lugares.", "en": "An Action detaches the 2-seat carriage." }] },
+    "zonda-molly-1k": { "incompatible": ["heavy-chassis", "seating-upgrade"], "traits": [{ "pt": "Não pode ser dirigido por Interface Plugs.", "en": "Can't be driven through Interface Plugs." }] },
+    "zonda-parallax-cybercycle": { "included": [{ "slug": "armored-chassis" }, { "slug": "enhanced-interface-plug-integration" }, { "slug": "nos-nitro" }] },
+    "zonda-sliver": { "included": [{ "slug": "bulletproof-glass" }, { "slug": "communications-center" }, { "slug": "security-upgrade" }] },
+    "sovoil-mi-60": { "included": [{ "slug": "armored-chassis" }, { "slug": "bulletproof-glass" }, { "slug": "heavy-chassis" }, { "slug": "nos-nitro" }, { "slug": "onboard-machine-gun" }, { "slug": "onboard-rocket-pod" }, { "slug": "seating-upgrade" }] }
+  },
+  "repair": {
+    "source": "CP:R p.140",
+    "note": { "pt": "Land/Sea/Air Vehicle Tech (bicicleta: Basic Tech). Nomad soma o Moto. Falha: na metade descobre que precisa recomeçar.", "en": "Land/Sea/Air Vehicle Tech (bicycle: Basic Tech). Nomads add Moto. On a failure, halfway through you realize you must start over." },
+    "levels": [
+      { "id": "minor", "label": { "pt": "Dano leve", "en": "Minor damage" }, "dv": 9, "time": { "pt": "3 horas", "en": "3 hours" } },
+      { "id": "major", "label": { "pt": "Dano grave", "en": "Major damage" }, "dv": 13, "time": { "pt": "1 dia", "en": "1 day" } },
+      { "id": "destroyed", "label": { "pt": "Destruído", "en": "Destroyed" }, "dv": 17, "time": { "pt": "1 semana", "en": "1 week" } }
+    ]
+  },
+  "tech": {
+    "source": "CP:R p.148-149",
+    "dv": 24, "materials": 1000, "maxRank": 1, "onePerVehicle": true,
+    "time": { "pt": "2 semanas", "en": "2 weeks" },
+    "note": { "pt": "Upgrade Expertise: TECH + Vehicle Tech + Rank + 1d10 contra DV24, 2 semanas, 1.000eb de material. Só upgrades de Moto Rank 1 ou inventados; um upgrade de Tech por veículo.", "en": "Upgrade Expertise: TECH + Vehicle Tech + Rank + 1d10 vs DV24, 2 weeks, 1,000eb of materials. Moto Rank 1 or invented upgrades only; one Tech upgrade per vehicle." }
+  },
+  "maintenance": {
+    "source": "Interface RED 5 p.5-7, 11 (regra opcional Breaking Your Stuff)",
+    "note": { "pt": "Por mês, o estilo de vida cobre a manutenção até certo valor; acima disso, teste de Vehicle Tech. Tech conta o estilo de vida um nível acima. Veículos e upgrades do Moto não precisam de manutenção.", "en": "Each month your Lifestyle covers upkeep up to a certain value; above it, a Vehicle Tech check. Techs count their Lifestyle one level higher. Moto vehicles and upgrades need no upkeep." },
+    "tiers": [
+      { "min": 0, "dv": 13, "time": { "pt": "30 minutos", "en": "30 minutes" }, "lifestyle": "kibble" },
+      { "min": 20000, "dv": 15, "time": { "pt": "1 hora", "en": "1 hour" }, "lifestyle": "generic-prepak" },
+      { "min": 50000, "dv": 17, "time": { "pt": "3 horas", "en": "3 hours" }, "lifestyle": "good-prepak" },
+      { "min": 100000, "dv": 21, "time": { "pt": "1 dia", "en": "1 day" }, "lifestyle": "fresh-food" }
+    ],
+    "malfunctions": [
+      { "roll": 1, "text": { "pt": "Não pega: Vehicle Tech DV15 para dar a partida.", "en": "Won't start: DV15 Vehicle Tech check to start it." } },
+      { "roll": 2, "text": { "pt": "Os opcionais enlouquecem.", "en": "Non-essential options go haywire." } },
+      { "roll": 3, "text": { "pt": "Velocidade pela metade por 1 hora.", "en": "Speed halved for 1 hour." } },
+      { "roll": 4, "text": { "pt": "Morre no caminho: teste DV15 para religar.", "en": "Stalls: DV15 check to restart." } },
+      { "roll": 5, "text": { "pt": "−2 para dirigir ou pilotar por 1 hora.", "en": "−2 to drive or pilot for 1 hour." } },
+      { "roll": 6, "text": { "pt": "Todo acerto causa dano dobrado por 1 hora.", "en": "Every hit deals double damage for 1 hour." } }
+    ]
+  },
+  "hqGarage": {
+    "vehicle": "compact-groundcar",
+    "source": "No Place Like Home p.3; Hope Reborn p.188",
+    "note": { "pt": "Melhoria Garagem (40 IP de QG): carro da equipe. Aceita upgrades comprados, não usa o Moto, não pode ser vendido e some se for destruído além do reparo. O upgrade da Garagem (40 IP) deixa o Nomad refazer as escolhas de Moto em 1 semana, com tudo inteiro.", "en": "Garage improvement (40 HQ IP): a crew car. It takes bought upgrades, can't use Moto, can't be sold and is lost if destroyed beyond repair. The Garage upgrade (40 IP) lets a Nomad re-spec their Moto picks in one week, with everything intact." }
+  }
+}

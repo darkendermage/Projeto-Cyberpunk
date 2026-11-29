@@ -223,12 +223,14 @@ export interface PlayerFighter {
   /** The own fighter's once-a-Round effects already used (Combat Awareness). */
   roundFlags?: string[] | null;
   luckAvailable?: number | null;
-  /** Penalty on the next dodge this Round (house rule, -1 per dodge tried). */
+  /** Penalty on the next dodge until this fighter's next Turn (house rule, -1 per dodge tried). */
   dodgePenalty?: number;
   shieldHp?: number | null;
   shieldHpMax?: number | null;
   traits?: CyberTrait[] | null;
   activeCyber?: Record<string, ActiveCyberState> | null;
+  /** In the fight but unknown to this seat: named "???" and nothing else is sent. */
+  masked?: boolean;
 }
 
 export interface PlayerEncounter {

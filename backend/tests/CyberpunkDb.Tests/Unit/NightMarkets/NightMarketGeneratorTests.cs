@@ -153,4 +153,19 @@ public class NightMarketGeneratorTests
         }
         found.Should().BeTrue();
     }
+    [Fact]
+    public void A_category_line_gives_one_item_and_stays_open_as_a_generic_line()
+    {
+        var market = Generate(new GenerateMarketRequest { Seed = 5, Goods = ["cyberware"], Lines = new() { ["cyberware"] = 10 } });
+        var generic = market.OpenSlots.Where(s => s.Generic).ToList();
+        generic.Should().NotBeEmpty();
+        var rolled = market.Goods.Single().Rolls.Select(r => r.Label).ToList();
+        generic.Should().OnlyContain(s => rolled.Contains(s.Label));
+        // one item per category line, not the whole category (CP:R p.338)
+        foreach (var slot in generic)
+            market.Listings.Count(l => l.Group == slot.Label).Should().Be(1, slot.Label);
+
+        var plain = Generate(new GenerateMarketRequest { Seed = 5, Goods = ["cyberware"], Lines = new() { ["cyberware"] = 10 }, Options = new MarketOptions { GenericLines = false } });
+        plain.OpenSlots.Should().NotContain(s => s.Generic);
+    }
 }

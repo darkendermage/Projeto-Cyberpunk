@@ -64,8 +64,12 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
             rules.InFbc(sheet, catalog),
             CyberwareEffects.Lines(rules, effects),
             WearableCyberware.Lines(rules, sheet, catalog),
-            CyberwareEffects.Traits(rules, effects, sheet, catalog));
+            CyberwareEffects.Traits(rules, effects, sheet, catalog),
+            Garage(catalog).Report(sheet));
     }
+
+    public Vehicles.Garage Garage(NpcCatalog catalog) =>
+        new(Vehicles.VehicleRuleBook.Embedded, catalog, rules.Document.Economy.Lifestyles.Options);
 
     // housing and lifestyle
 
@@ -147,6 +151,8 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
             if (PrecisionAttack(sheet) is > 0 and var precision) bonuses.Add(new ValuePart("Precision Attack", precision));
             // a weapon inside a popup is always at hand, whatever its inventory state
             var host = sheet.Cyberware.FirstOrDefault(c => c.HostedWeaponId == e.InstanceId) is { } h ? catalog.Find(h.ItemId) : null;
+            // on a Vehicle Heavy Weapon Mount (CP:R p.164)
+            var mount = sheet.Vehicles.FirstOrDefault(v => v.MountedWeaponIds.Contains(e.InstanceId));
             lines.Add(new WeaponLine(
                 e.InstanceId, e.ItemId, item.Name, w.Class, skillId, skill?.NamePt ?? skill?.Name,
                 skill?.Total ?? 0, w.Damage, w.Rof, w.Magazine, state.LoadedRounds, state.LoadedAmmoItemId,
@@ -155,7 +161,8 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
                 Encounters.Rules.WeaponRuleBook.Embedded.AttachmentSlots(item.Slug, ranged, w.Exotic, slots), attachments, e.State == ItemState.Equipped || host is not null, e.Quality ?? w.Quality, state.Jammed, bonuses, item.Slug,
                 state.Mode, state.Magazines, state.Destroyed, w.MinBody,
                 extraMagazines is { Count: > 0 } ? extraMagazines : null, switchModes is { Count: > 0 } ? switchModes : null,
-                HostedIn: host?.Name));
+                HostedIn: host?.Name,
+                MountedOn: mount is null ? null : mount.Nickname ?? catalog.Find(mount.ItemId)?.Name));
         }
 
         // Implants that attack: one line per kind (a pair of Wolvers is one weapon), always at hand. No magazine on the

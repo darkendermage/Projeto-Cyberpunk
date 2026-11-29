@@ -42,7 +42,7 @@ public sealed class NightMarketGenerator(NightMarketRuleBook rules)
 
         var goods = new List<RolledGoods>();
         foreach (var (good, roll) in ChooseGoods(preset, request, rng))
-            goods.Add(Fill(good, roll, request.Lines?.GetValueOrDefault(good.Id), preset, build, catalog, bookSet, rng));
+            goods.Add(Fill(good, roll, request.Lines?.GetValueOrDefault(good.Id), preset, build, catalog, bookSet, rng, options.GenericLines));
 
         if (preset.Admission is { } admission)
             build.Local(admission.Label, admission.Price, build.Stall(0, "Entrada"), ListingOrigin.Admission, admission.Label, null,
@@ -139,7 +139,7 @@ public sealed class NightMarketGenerator(NightMarketRuleBook rules)
     // d100 rows
 
     private RolledGoods Fill(GoodsType good, int? goodsRoll, int? typedLines, MarketPreset preset, ListingBuilder build,
-        MarketCatalog catalog, IReadOnlySet<string> books, Random rng)
+        MarketCatalog catalog, IReadOnlySet<string> books, Random rng, bool genericLines)
     {
         var lines = typedLines ?? rng.Next(1, 11);
         var band = rules.Document.Generator.BandSize.Value;
@@ -152,7 +152,7 @@ public sealed class NightMarketGenerator(NightMarketRuleBook rules)
             if (rolls.Any(r => r.Band == index)) continue; // repeat: roll again (CP:R p.338)
             var entry = good.Table[index];
             rolls.Add(new TableRoll(roll, index, entry.Label));
-            Resolve(entry, good, stall, build, catalog, books);
+            Resolve(entry, good, stall, build, catalog, books, rng, genericLines);
         }
         return new RolledGoods(good.Id, good.Name, goodsRoll, lines, rolls);
     }
@@ -163,7 +163,7 @@ public sealed class NightMarketGenerator(NightMarketRuleBook rules)
             : build.NewStallFor(good.Name);
 
     private static void Resolve(TableEntry entry, GoodsType good, MarketStall stall, ListingBuilder build, MarketCatalog catalog,
-        IReadOnlySet<string> books)
+        IReadOnlySet<string> books, Random rng, bool genericLines)
     {
         if (entry.GmChoice)
         {
@@ -184,8 +184,14 @@ public sealed class NightMarketGenerator(NightMarketRuleBook rules)
             build.Slot(stall, entry.Label, entry.Query ?? new ItemQuery(), ListingOrigin.CoreTable, good.Id);
             return;
         }
-        foreach (var item in items)
+        // a line names one item (CP:R p.338); a category line ("Armor of 100eb or less") gets one of its items, not all of them
+        var category = entry.Slugs is not { Length: > 0 };
+        var picked = category ? [items[rng.Next(items.Count)]] : items;
+        foreach (var item in picked)
             build.Item(item, stall, ListingOrigin.CoreTable, entry.Label, good.Id, rolled: true, note: entry.Note);
+        // and the category itself, open for any other item of it
+        if (category && genericLines && items.Count > 1)
+            build.Slot(stall, entry.Label, entry.Query!, ListingOrigin.CoreTable, good.Id, generic: true);
     }
 
     // other sources

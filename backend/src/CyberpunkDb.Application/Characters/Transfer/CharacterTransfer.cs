@@ -40,6 +40,8 @@ public static partial class CharacterTransfer
         sheet.Inventory.Select(e => e.ItemId)
             .Concat(sheet.Cyberware.Select(c => c.ItemId))
             .Concat(sheet.Inventory.Select(e => e.Weapon?.LoadedAmmoItemId).OfType<int>())
+            .Concat(sheet.Vehicles.Select(v => v.ItemId))
+            .Concat(sheet.Vehicles.SelectMany(v => v.Upgrades).Select(u => u.ItemId))
             .Distinct()
             .Select(catalog.Find)
             .OfType<CatalogItem>()
@@ -86,10 +88,28 @@ public static partial class CharacterTransfer
         }
         var cyberware = sheet.Cyberware.Where(c => !dropped.Contains(c.InstanceId)).Select(c => c with { ItemId = Map(c.ItemId)!.Value }).ToList();
 
+        var vehicles = new List<CharacterVehicle>();
+        foreach (var v in sheet.Vehicles)
+        {
+            if (Map(v.ItemId) is not { } vehicleId)
+            {
+                missing.Add(Label(v.ItemId));
+                continue;
+            }
+            var upgrades = new List<VehicleUpgradeEntry>();
+            foreach (var u in v.Upgrades)
+            {
+                if (Map(u.ItemId) is { } upgradeId) upgrades.Add(u with { ItemId = upgradeId });
+                else missing.Add(L.T($"{Label(u.ItemId)} (upgrade de veículo)", $"{Label(u.ItemId)} (vehicle upgrade)"));
+            }
+            vehicles.Add(v with { ItemId = vehicleId, Upgrades = upgrades, MountedWeaponIds = v.MountedWeaponIds.Select(id => owned.Contains(id) ? id : "").ToList() });
+        }
+
         return (sheet with
         {
             Inventory = inventory,
             Cyberware = cyberware,
+            Vehicles = vehicles,
             Style = sheet.Style with { OutfitItems = (sheet.Style.OutfitItems ?? []).Where(owned.Contains).ToList() },
         }, missing);
     }

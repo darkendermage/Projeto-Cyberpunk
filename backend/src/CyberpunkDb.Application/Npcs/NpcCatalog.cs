@@ -31,11 +31,15 @@ public sealed record GearInfo(GearType Type, string? Subtype);
 public sealed record AttachmentInfo(
     WeaponAttachmentType Type, int SlotsRequired, bool ExoticAllowed, IReadOnlyList<WeaponClass> Classes, string? Conditions);
 
+public sealed record VehicleInfo(VehicleType Type, int? Move, int? Mph, int? Seats, int? Sdp, int? Sp, int? MotoRank);
+
+public sealed record VehicleUpgradeInfo(VehicleUpgradeType Type, int? MotoRank, string? Effect = null);
+
 // lightweight, no EF, enough to build and validate an NPC
 public sealed record CatalogItem(
     int Id, string Slug, string Name, ItemCategory Category, int? Price, string? SourceBook, int? Page,
     WeaponInfo? Weapon = null, ArmorInfo? Armor = null, CyberInfo? Cyber = null, AmmoInfo? Ammo = null, GearInfo? Gear = null,
-    AttachmentInfo? Attachment = null)
+    AttachmentInfo? Attachment = null, VehicleInfo? Vehicle = null, VehicleUpgradeInfo? VehicleUpgrade = null)
 {
     public bool IsCyberwareBudget => Cyber is not null;
 }
@@ -115,8 +119,17 @@ public sealed class NpcCatalogProvider(IAppDbContext db, NpcCatalogCache cache)
                 Attachment: new AttachmentInfo(x.AttachmentType, x.SlotsRequired ?? 0, x.ExoticAllowed,
                     x.CompatibleClasses.Select(c => c.WeaponClass).ToList(), x.EligibleWeapons)));
 
-        // drugs, vehicles... just plain gear
-        var known = new[] { ItemCategory.Weapon, ItemCategory.Armor, ItemCategory.Cyberware, ItemCategory.Ammunition, ItemCategory.Gear, ItemCategory.WeaponAttachment };
+        foreach (var v in await db.Set<Vehicle>().AsNoTracking().ToListAsync(ct))
+            items.Add(new CatalogItem(v.Id, v.Slug, v.Name, v.Category, v.PriceEb, Book(v.SourceBookId), v.Page,
+                Vehicle: new VehicleInfo(v.VehicleType, v.SpeedMove, v.TopSpeedMph, v.Seats, v.StructuralDamagePoints, v.ArmorSp, v.MotoRank)));
+
+        foreach (var u in await db.Set<VehicleUpgrade>().AsNoTracking().ToListAsync(ct))
+            items.Add(new CatalogItem(u.Id, u.Slug, u.Name, u.Category, u.PriceEb, Book(u.SourceBookId), u.Page,
+                VehicleUpgrade: new VehicleUpgradeInfo(u.UpgradeType, u.MotoRank, u.Effect)));
+
+        // drugs, HQ upgrades... just plain gear
+        var known = new[] { ItemCategory.Weapon, ItemCategory.Armor, ItemCategory.Cyberware, ItemCategory.Ammunition, ItemCategory.Gear, ItemCategory.WeaponAttachment,
+            ItemCategory.Vehicle, ItemCategory.VehicleUpgrade };
         foreach (var o in await db.Items.AsNoTracking().Where(i => !known.Contains(i.Category))
                      .Select(i => new { i.Id, i.Slug, i.Name, i.Category, i.PriceEb, i.SourceBookId, i.Page }).ToListAsync(ct))
             items.Add(new CatalogItem(o.Id, o.Slug, o.Name, o.Category, o.PriceEb, Book(o.SourceBookId), o.Page));

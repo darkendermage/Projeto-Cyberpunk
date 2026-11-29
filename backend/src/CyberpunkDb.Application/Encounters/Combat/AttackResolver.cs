@@ -258,7 +258,7 @@ public sealed class AttackResolver(CombatRuleBook combat, CharacterRuleBook char
             bool hit;
             // house rule: -1 per Evasion defense already rolled this Round
             var evasion = target.Evasion + target.DodgePenalty;
-            var tired = target.DodgePenalty != 0 ? L.T($" ({target.DodgePenalty} por esquivas nesta rodada)", $" ({target.DodgePenalty} for dodges this Round)") : "";
+            var tired = target.DodgePenalty != 0 ? L.T($" ({target.DodgePenalty} por esquivas desde o último turno)", $" ({target.DodgePenalty} for dodges since the last Turn)") : "";
             if (t.OpposedBy is { } opposed)
             {
                 // a Special Move resisted by another skill (Commando Disarm: the target's Brawling, Interface RED 4 p.80)

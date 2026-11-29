@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Gift, Search, ShoppingCart, Sparkles } from 'lucide-react';
-import { characterApi, type StoreSortKey } from '../../api/characters';
+import { characterApi, useCharacterRules, type StoreSortKey } from '../../api/characters';
 import type { BudgetPool, ItemOrigin, StoreItem } from '../../api/characterTypes';
 import type { ArmorSlot } from '../../api/types';
 import { PAGE_SIZES } from '../../api/hooks';
@@ -30,6 +30,10 @@ export interface PurchaseInput {
   note?: string | null;
   /** Skill Chip: the skill it is made for (CP:R p.358). */
   skillKey?: string | null;
+  /** The player confirms the implant's text-only requirements. */
+  acknowledge?: boolean;
+  /** A hand/foot option installed as the only piece of a meat limb (CP:R p.115). */
+  meatLimb?: boolean;
 }
 
 type Received = 'Trade' | 'Gift' | 'Loot';
@@ -120,6 +124,10 @@ function StoreRow({ item, onBuy, busy, creationBudgets, available, creating, rec
   const [quantity, setQuantity] = useState(1);
   const [caliber, setCaliber] = useState(item.calibers.length === 1 ? item.calibers[0] : '');
   const [install, setInstall] = useState(creating);
+  const [ack, setAck] = useState(false);
+  const rules = useCharacterRules();
+  const meatPossible = !!rules.data && (rules.data.cyberware.meatArmOptions.includes(item.slug) || rules.data.cyberware.meatLegOptions.includes(item.slug));
+  const [meat, setMeat] = useState(true);
   const [equip, setEquip] = useState(false);
   const [worn, setWorn] = useState<ArmorSlot>('Body');
   const [how, setHow] = useState<Received>('Gift');
@@ -182,6 +190,12 @@ function StoreRow({ item, onBuy, busy, creationBudgets, available, creating, rec
               )}
               {chip && <SkillChipField value={chipSkill} onChange={setChipSkill} />}
               {item.cyberware && <Checkbox checked={install} onChange={setInstall} label={t('Instalar agora', 'Install now')} />}
+              {item.cyberware && install && meatPossible && (
+                <Checkbox checked={meat} onChange={setMeat} label={t('Num membro de carne (sem comprar Cyberarm/Cyberleg, CP:R p.115)', 'In a meat limb (no Cyberarm/Cyberleg bought, CP:R p.115)')} />
+              )}
+              {item.cyberware && install && (
+                <Checkbox checked={ack} onChange={setAck} label={t('Confirmo os requisitos em texto do implante', "I confirm the implant's text requirements")} />
+              )}
               {equippable && <Checkbox checked={equip} onChange={setEquip} label={t('Equipar', 'Equip')} />}
               {equippable && equip && isBodyArmor && (
                 <Select value={worn} onChange={(e) => setWorn(e.target.value as ArmorSlot)} aria-label={t('Onde vestir', 'Where to wear')}>
@@ -213,6 +227,8 @@ function StoreRow({ item, onBuy, busy, creationBudgets, available, creating, rec
                     received: free ? how : null,
                     note: free && note.trim() ? note.trim() : null,
                     skillKey: chip ? chipSkill : null,
+                    acknowledge: item.cyberware && install ? ack : undefined,
+                    meatLimb: item.cyberware && install && meatPossible ? meat : undefined,
                   }, item);
                   setOpen(false);
                 }}>{free ? t('Receber', 'Receive') : t('Confirmar', 'Confirm')}</Button>

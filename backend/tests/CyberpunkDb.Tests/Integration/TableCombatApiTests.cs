@@ -69,18 +69,22 @@ public class TableCombatApiTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Players_see_the_fight_without_the_gms_numbers_or_hidden_enemies()
+    public async Task Players_see_the_fight_without_the_gms_numbers_and_hidden_enemies_as_unknown()
     {
         var s = await FightOnTheTable("Kaze");
         var fight = await Send<PlayerEncounterDto>(_player, HttpMethod.Get, "/api/table/play/encounter", seat: s.Seat.Token);
 
-        fight.Queue.Should().HaveCount(2);
-        fight.Queue.Should().NotContain(f => f.Id == s.HiddenCombatantId);
+        // everyone in the fight takes a place in the queue; the hidden one is just "???"
+        fight.Queue.Should().HaveCount(3);
+        var unknown = fight.Queue.Single(f => f.Id == s.HiddenCombatantId);
+        unknown.Masked.Should().BeTrue();
+        unknown.Name.Should().Be("???");
+        unknown.Conditions.Should().BeEmpty();
         var own = fight.Queue.Single(f => f.Own);
         own.CharacterId.Should().Be(s.CharacterId);
         own.Hp.Should().BeGreaterThan(0);
         own.Weapons.Should().NotBeNull();
-        var ganger = fight.Queue.Single(f => !f.Own);
+        var ganger = fight.Queue.Single(f => !f.Own && !f.Masked);
         ganger.Hp.Should().BeNull();
         ganger.MaxHp.Should().BeNull();
         ganger.Weapons.Should().BeNull();
@@ -103,9 +107,17 @@ public class TableCombatApiTests(ApiFactory factory)
         e = await Send<JsonNode>(_gm, HttpMethod.Post, $"/api/encounters/{id}/combatants", new { version = e["version"]!.GetValue<int>(), side = "Ally", characterId = solo.Id });
         await Send<JsonNode>(_gm, HttpMethod.Post, $"/api/encounters/{id}/combatants", new { version = e["version"]!.GetValue<int>(), side = "Enemy", generic = new { name = "Atirador" }, count = 2 });
 
-        // Before any token: enemies don't show in the players' Initiative list.
+        // Before any token: enemies take their place in the players' Initiative list, unnamed.
         var fight = await Send<PlayerEncounterDto>(_player, HttpMethod.Get, "/api/table/play/encounter", seat: seat.Token);
-        fight.Queue.Should().ContainSingle().Which.Own.Should().BeTrue();
+        fight.Queue.Should().HaveCount(3);
+        fight.Queue.Where(f => !f.Own).Should().OnlyContain(f => f.Masked && f.Name == "???");
+
+        // the GM may name one anyway
+        var detail = await Send<JsonNode>(_gm, HttpMethod.Get, $"/api/encounters/{id}");
+        var shooter = detail["queue"]!.AsArray().First(f => f!["side"]!.GetValue<string>() == "Enemy")!["id"]!.GetValue<string>();
+        await Send<JsonNode>(_gm, HttpMethod.Post, $"/api/encounters/{id}/combatants/{shooter}/queue-name", new { version = detail["version"]!.GetValue<int>(), show = true });
+        fight = await Send<PlayerEncounterDto>(_player, HttpMethod.Get, "/api/table/play/encounter", seat: seat.Token);
+        fight.Queue.Single(f => f.Id == shooter).Masked.Should().BeFalse();
 
         // Tokens created on the live scene: enemies come out hidden, allies visible.
         var placed = await Send<SceneView>(_gm, HttpMethod.Post, $"/api/table/scenes/{scene.Id}/encounter-tokens");
@@ -245,7 +257,7 @@ public class TableCombatApiTests(ApiFactory factory)
         {
             var seen = playerFights.Last()!;
             seen.Queue.Should().OnlyContain(f => f.Initiative != null);
-            seen.Queue.Should().NotContain(f => f.Id == s.HiddenCombatantId);
+            seen.Queue.Single(f => f.Id == s.HiddenCombatantId).Masked.Should().BeTrue();
         }
         lock (gmFights) gmFights.Last().GetProperty("queue").GetArrayLength().Should().Be(3);
     }

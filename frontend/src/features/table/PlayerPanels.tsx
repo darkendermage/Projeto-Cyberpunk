@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Crosshair, Dices, HeartPulse, MapPin, RefreshCw, RotateCcw, RotateCw, SkipForward, Upload } from 'lucide-react';
+import { Crosshair, Dices, Download, HeartPulse, MapPin, RefreshCw, RotateCcw, RotateCw, SkipForward, Upload } from 'lucide-react';
+import { downloadCharacter } from '../../api/characters';
 import type { AttackMode, WeaponView } from '../../api/encounterTypes';
 import type { ArmorLocation, RollKind, TableVisibility, TokenView, PlayerCharacter, PlayerEncounter } from '../../api/tableTypes';
 import { Badge, Button, Checkbox, IconButton, Segmented } from '../../components/ui/ui';
@@ -16,6 +17,7 @@ import { damageFormula } from './tokens';
 import { cannotFire, quickModes, strikeModes } from './aim';
 import styles from './Table.module.css';
 import { AwarenessBlock } from './AwarenessBlock';
+import { InjuryIcons } from './InjuryIcons';
 
 // reroll: 1 more LUCK reserved for a free reroll from the chat
 type Roll = (formula: string, kind: RollKind, label: string, visibility: TableVisibility, luck: number, reroll?: boolean) => void;
@@ -118,7 +120,7 @@ export function CharacterPanel({ character, encounter, token, onRoll, onTurn, on
       {fighter && (fighter.conditions.length > 0 || fighter.injuries.length > 0) && (
         <div className={styles.row}>
           {fighter.conditions.map((c) => <Badge key={c} tone="amber">{c.split(':')[0]}</Badge>)}
-          {fighter.injuries.map((i) => <Badge key={i} tone="red">{i}</Badge>)}
+          <InjuryIcons injuries={fighter.injuries} />
         </div>
       )}
 
@@ -263,6 +265,12 @@ export function CharacterPanel({ character, encounter, token, onRoll, onTurn, on
           luckAvailable={luckLeft} onClose={() => setPreroll(null)}
           onRoll={(c) => { onRoll(`1d10${signed(preroll.total + c.bonus)}`, 'Check', [preroll.name, ...c.labels].join(' · '), visibility, c.luck, c.reroll); setPreroll(null); setLuck(0); setReserve(false); }} />
       )}
+      {character && (
+        <Button variant="ghost" icon={<Download size={13} />} onClick={() => downloadCharacter(character.id)}
+          title={t('Baixa a ficha que o mestre hospeda (.cyberpunk.json), para guardar ou importar no seu aplicativo.', 'Downloads the sheet the GM hosts (.cyberpunk.json), to keep or import in your app.')}>
+          {t('Baixar minha ficha (.json)', 'Download my sheet (.json)')}
+        </Button>
+      )}
       {character && onImport && (
         // same uid as the GM's copy: the server overwrites it instead of creating another
         <label className={styles.muted} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start', cursor: busy ? 'default' : 'pointer' }}
@@ -296,8 +304,8 @@ export function InitiativePanel({ encounter, onEndTurn, busy }: { encounter: Pla
         {encounter.queue.map((f) => (
           <div key={f.id} className={`${styles.queueRow} ${f.side === 'Ally' ? styles.queueAlly : styles.queueEnemy} ${f.id === encounter.activeId ? styles.queueActive : ''}`}>
             <span className={styles.queueInit}>{f.initiative ?? '–'}</span>
-            <span className={styles.queueName}>{f.name}{f.own ? ` · ${t('você', 'you')}` : ''}</span>
-            <Badge tone={WOUND_TONE[f.woundState]}>{f.dead ? t('Morto', 'Dead') : WOUND_LABEL[f.woundState]}</Badge>
+            <span className={`${styles.queueName} ${f.masked ? styles.muted : ''}`}>{f.name}{f.own ? ` · ${t('você', 'you')}` : ''}</span>
+            {!f.masked && <Badge tone={WOUND_TONE[f.woundState]}>{f.dead ? t('Morto', 'Dead') : WOUND_LABEL[f.woundState]}</Badge>}
           </div>
         ))}
       </div>

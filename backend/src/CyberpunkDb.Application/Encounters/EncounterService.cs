@@ -287,6 +287,27 @@ public sealed partial class EncounterService(
     public Task<EncounterDetailDto> SetActiveAsync(int id, string combatantId, EncounterVersionRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, (s, _, _) => Task.FromResult(s with { ActiveId = Require(s, combatantId).Id }), ct);
 
+    // An NPC Solo's Combat Awareness (CP:R p.146): points = Rank, checked like the sheet. In a running fight moving
+    // them costs an Action, which the GM judges.
+    public Task<EncounterDetailDto> SetAwarenessAsync(int id, string combatantId, CombatantAwarenessRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, (s, _, _) =>
+        {
+            var c = Require(s, combatantId);
+            if (c.Kind == CombatantKind.Pc) throw RequestValidationException.For("split", L.T("O Combat Awareness de um PC fica na ficha.", "A PC's Combat Awareness lives on the sheet."));
+            var snapshot = c.Snapshot;
+            var rule = characterRules.FindRole(snapshot?.Role)?.Ability.Split;
+            if (rule is null || !string.Equals(snapshot?.Role, "Solo", StringComparison.OrdinalIgnoreCase))
+                throw RequestValidationException.For("split", L.T($"{c.Name} não é Solo: não tem Combat Awareness.", $"{c.Name} isn't a Solo: no Combat Awareness."));
+            var split = Characters.Operations.ProgressionOperations.ValidSplit(rule, Math.Max(1, snapshot!.RoleRank), r.Split);
+            var text = split.Count == 0 ? "—" : string.Join(", ", split.Select(kv => $"{kv.Key} {kv.Value}"));
+            return Task.FromResult(Log(Replace(s, c with { Awareness = split }), c.Id, "awareness",
+                L.T($"{c.Name}: Combat Awareness {text} (CP:R p.146).", $"{c.Name}: Combat Awareness {text} (CP:R p.146).")));
+        }, ct);
+
+    // what the players' Initiative queue calls this fighter (the GM decides; hidden ones still take their place)
+    public Task<EncounterDetailDto> SetQueueNameAsync(int id, string combatantId, CombatantQueueNameRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, (s, _, _) => Task.FromResult(Replace(s, Require(s, combatantId) with { QueueName = r.Show })), ct);
+
     // Fire burns at the end of the Turn (CP:R p.180). Skips the dead; past the bottom a new Round starts (p.168).
     public Task<EncounterDetailDto> NextTurnAsync(int id, EncounterVersionRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, async (s, entity, notices) =>
@@ -308,10 +329,12 @@ public sealed partial class EncounterService(
             }
             var actor = queue[index];
             var next = s with { ActiveId = actor.Id, Round = round };
+            // house rule: the dodge penalty lasts until the dodger's own next Turn
+            if (actor.DodgesThisRound != 0) next = Replace(next, actor with { DodgesThisRound = 0 });
             if (round != s.Round)
             {
                 // Spot Weakness / Damage Deflection reset every Round
-                next = next with { Combatants = next.Combatants.Select(c => c.RoundFlags.Count == 0 && c.DodgesThisRound == 0 ? c : c with { RoundFlags = [], DodgesThisRound = 0 }).ToList() };
+                next = next with { Combatants = next.Combatants.Select(c => c.RoundFlags.Count == 0 ? c : c with { RoundFlags = [] }).ToList() };
                 next = Log(next, null, "round", $"Rodada {round}.");
                 // implants switched on run out (Sandevistan gives its Initiative back)
                 foreach (var c in next.Combatants.Where(c => c.ActiveCyber.Values.Any(a => a.UntilRound < round)).ToList())
@@ -395,7 +418,7 @@ public sealed partial class EncounterService(
             var (state, result) = await ApplyHitAsync(s, fighters[hit.TargetId], hit, r, notices, ct);
             s = state;
             results.Add(result with { Attack = plan.AttackTotal });
-            // every Evasion roll counts towards the next dodge's penalty this Round
+            // every Evasion roll counts towards the next dodge's penalty until the dodger's next Turn
             if (hit.DefenseRoll is not null && plan.Mode != AttackMode.Suppressive && s.Find(hit.TargetId) is { } dodger)
                 s = Replace(s, dodger with { DodgesThisRound = dodger.DodgesThisRound + 1 });
         }
@@ -1014,10 +1037,10 @@ public sealed partial class EncounterService(
         foreach (var c in s.Combatants)
         {
             var dodgePenalty = -c.DodgesThisRound * combat.Document.DodgePenaltyPerAttempt.Value;
-            if (c.Kind != CombatantKind.Pc) { result[c.Id] = views.ForNpc(c) with { DodgePenalty = dodgePenalty }; continue; }
+            if (c.Kind != CombatantKind.Pc) { result[c.Id] = views.ForNpc(c) with { DodgePenalty = dodgePenalty, QueueName = c.QueueName }; continue; }
             try
             {
-                result[c.Id] = views.ForPc(c, await characters.GetAsync(c.CharacterId!.Value, ct)) with { RoundFlags = c.RoundFlags, DodgePenalty = dodgePenalty };
+                result[c.Id] = views.ForPc(c, await characters.GetAsync(c.CharacterId!.Value, ct)) with { RoundFlags = c.RoundFlags, DodgePenalty = dodgePenalty, QueueName = c.QueueName };
             }
             catch (NotFoundException)
             {

@@ -262,6 +262,33 @@ public sealed class CombatOperations(CharacterRuleBook rules, CharacterCalculato
         return sheet with { Injuries = sheet.Injuries.Select(i => i.Id == id ? updated : i).ToList() };
     }
 
+    // Hospital (CP:R p.225): the tier paid treats every open injury whose Treatment DV is at or below it.
+    public CharacterSheet TreatInjuries(CharacterSheet sheet, TreatInjuriesRequest request, CharacterChange change)
+    {
+        var rule = rules.Document.Combat.HospitalTreatment;
+        var tier = rule.Value.FirstOrDefault(t => t.Dv == request.Dv)
+                   ?? throw CharacterChange.Refuse("dv", L.T("Escolha um nível de tratamento da tabela (DV10, 13, 15 ou 17+).", "Pick a treatment tier from the table (DV10, 13, 15 or 17+)."));
+        var open = sheet.Injuries.Where(i => i.Status != InjuryStatus.Healed).ToList();
+        int TreatmentDv(CriticalInjuryRecord i) => rules.TreatmentDv(rules.FindCriticalInjury(i.Location, i.Name));
+        var treated = open.Where(i => TreatmentDv(i) <= tier.Dv).ToList();
+        if (treated.Count == 0)
+            throw CharacterChange.Refuse("dv", open.Count == 0
+                ? L.T("Nenhuma lesão aberta para tratar.", "No open injury to treat.")
+                : L.T($"Nenhuma lesão sai com DV{tier.Dv}: a menor pede DV{open.Min(TreatmentDv)}.", $"No injury is treated at DV{tier.Dv}: the lowest needs DV{open.Min(TreatmentDv)}."));
+        var names = string.Join(", ", treated.Select(i => i.Name));
+        var page = CharacterRuleBook.Page(rule.Reference);
+        if (request.Paid)
+            sheet = Payments.Charge(rules, sheet, BudgetPool.Balance, tier.Price, L.T($"Hospital, tratamento DV{tier.Dv} ({names})", $"Hospital, DV{tier.Dv} treatment ({names})"), change);
+        var ids = treated.Select(i => i.Id).ToHashSet();
+        change.Log(CharacterEventKind.Injury, "injury-treat", (request.Paid
+            ? L.T($"Tratamento DV{tier.Dv} no hospital ({tier.Price}eb, {page}): {names}.", $"DV{tier.Dv} treatment at the hospital ({tier.Price}eb, {page}): {names}.")
+            : L.T($"Tratamento DV{tier.Dv} sem custo: {names}.", $"DV{tier.Dv} treatment, free: {names}.")) + (request.Note is { Length: > 0 } n ? $" {n.Trim()}" : ""), manual: true);
+        return sheet with
+        {
+            Injuries = sheet.Injuries.Select(i => ids.Contains(i.Id) ? i with { Status = InjuryStatus.Healed, ResolvedAt = change.Now, TreatmentNote = request.Note } : i).ToList(),
+        };
+    }
+
     // entered by mistake, logged as manual
     public static CharacterSheet RemoveInjury(CharacterSheet sheet, string id, CharacterChange change)
     {

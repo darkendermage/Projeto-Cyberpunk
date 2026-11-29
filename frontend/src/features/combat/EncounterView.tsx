@@ -18,6 +18,7 @@ import { AttackPanel, AttackResultView } from './AttackPanel';
 import { CONDITIONS, hpPercent, reloadsMain, weaponName, WOUND_LABEL, WOUND_TONE } from './combat';
 import { WeaponExtras } from './WeaponExtras';
 import { FighterSheet } from './FighterSheet';
+import { NpcAwareness } from './NpcAwareness';
 import { InjuryPicker } from './InjuryPicker';
 import { PendingCard } from '../table/PendingCard';
 import styles from './Combat.module.css';
@@ -331,7 +332,12 @@ function SheetTabView({ f, encounterId, tab, onTab }: { f: FighterView; encounte
     if (known != null && version !== known) void client.invalidateQueries({ queryKey: encounterKeys.detail(encounterId) });
   }, [client, encounterId, known]);
   if (f.kind === 'Pc' && f.characterId) return <EmbeddedCharacter id={f.characterId} tab={tab} onTab={onTab} onVersion={onVersion} />;
-  return <FighterSheet f={f} />;
+  return (
+    <>
+      <NpcAwareness fighter={f} encounterId={encounterId} className={styles.panel} />
+      <FighterSheet f={f} />
+    </>
+  );
 }
 
 function FighterPanel({ f, detail, rules, busy, run, onSheet }: {
@@ -384,7 +390,7 @@ function FighterPanel({ f, detail, rules, busy, run, onSheet }: {
             <option value="Body">{t('Corpo', 'Body')}</option>
             <option value="Head">{t('Cabeça (×2)', 'Head (×2)')}</option>
           </Select>
-          <Switch checked={halve} onChange={setHalve} label={t('Metade do SP', 'Half SP')} />
+          <Switch checked={halve} onChange={setHalve} label={t('Corpo a corpo (½ SP)', 'Melee (½ SP)')} />
           <Switch checked={bypass} onChange={setBypass} label={t('Ignora armadura', 'Ignores armor')} />
           <Switch checked={critical} onChange={setCritical} label={t('Crítico', 'Critical')} />
           <Button icon={<Swords size={14} />} disabled={busy || amount == null}

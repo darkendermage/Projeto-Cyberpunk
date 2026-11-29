@@ -1,0 +1,57 @@
+{
+  "about": "Upgrades de veículo inventados do DLC Invented Tech Upgrades (p. 8). Instalados por um Tech com Invention/Upgrade Expertise (Cost #1 = custo do item, Cost #2 = preço abaixo). Não saem pelo Moto. Formato descrito no README (seção Dados).",
+  "source": "Invented Tech Upgrades",
+  "additions": [
+    {
+      "slug": "flashbulb-beacon-vehicle",
+      "name": "Flashbulb Beacon",
+      "category": "vehicle-upgrades",
+      "manufacturer": null,
+      "description": "Invented Tech Upgrade. Must be installed in a Heavy Chassis Vehicle Upgrade. As an Action, the user can force a target with functional meat eyes or cyberoptics within 50 m/yds to make a DV15 Resist Torture/Drugs Check. If they fail, they suffer the Damaged Eye Critical Injury for 1 minute. Sufficient protection, such as an Anti-Dazzle Cybereye option, protects against this effect. The Flashbulb Beacon can be operated by a vehicle's driver or someone in the front passenger seat.",
+      "notes": "Conferido com Invented Tech Upgrades, p. 8. Upgrade DV21; Cost #1 = custo do item, Cost #2 = 500eb.",
+      "price": 500,
+      "priceCategory": "Expensive",
+      "page": 8,
+      "tags": ["Invented Tech Upgrade"],
+      "attributes": {
+        "upgradeType": "Vehicle",
+        "eligibleVehicles": "Veículos com Heavy Chassis",
+        "effect": "Com uma Ação, um alvo a até 50 m faz Resist Torture/Drugs DV15 ou sofre Damaged Eye por 1 minuto. Instalado por Tech (DV21)."
+      }
+    },
+    {
+      "slug": "metalgear-coating-vehicle",
+      "name": "MetalGear Coating",
+      "category": "vehicle-upgrades",
+      "manufacturer": null,
+      "description": "Invented Tech Upgrade. Must be installed in Armored Chassis Vehicle Upgrade. The vehicle's Speed (Combat) is reduced by 5 MOVE. The SP rating of the Armored Chassis is increased by +3.",
+      "notes": "Conferido com Invented Tech Upgrades, p. 8. Upgrade DV24; Cost #1 = custo do item, Cost #2 = 1.000eb.",
+      "price": 1000,
+      "priceCategory": "VeryExpensive",
+      "page": 8,
+      "tags": ["Invented Tech Upgrade"],
+      "attributes": {
+        "upgradeType": "Vehicle",
+        "eligibleVehicles": "Veículos com Armored Chassis",
+        "effect": "SP do Armored Chassis +3; velocidade de combate −5 MOVE. Instalado por Tech (DV24)."
+      }
+    },
+    {
+      "slug": "self-driving-vehicle",
+      "name": "Self-Driving Vehicle",
+      "category": "vehicle-upgrades",
+      "manufacturer": null,
+      "description": "Invented Tech Upgrade. Must be installed in a Communications Center Vehicle Upgrade. The onboard Agent's SAAI is now capable of operating the vehicle on its own. When doing so, it has an effective Skill Base of 10.",
+      "notes": "Conferido com Invented Tech Upgrades, p. 8. Upgrade DV24; Cost #1 = custo do item, Cost #2 = 1.000eb.",
+      "price": 1000,
+      "priceCategory": "VeryExpensive",
+      "page": 8,
+      "tags": ["Invented Tech Upgrade"],
+      "attributes": {
+        "upgradeType": "Vehicle",
+        "eligibleVehicles": "Veículos com Communications Center",
+        "effect": "O Agent de bordo dirige sozinho com Skill Base 10. Instalado por Tech (DV24)."
+      }
+    }
+  ]
+}

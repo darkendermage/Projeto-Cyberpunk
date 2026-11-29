@@ -44,8 +44,8 @@ internal static class CharacterRulesMapper
         var relations = new LifepathRelationsDto(lp.Friends.Relationship, lp.Enemies.Who, lp.Enemies.Cause, lp.Enemies.Resources,
             lp.Enemies.Revenge.Options, lp.TragicLoveAffairs.Outcome, lp.Source);
 
-        var injuries = d.Combat.CriticalInjuries.Body.Select(i => Injury(InjuryLocation.Body, i))
-            .Concat(d.Combat.CriticalInjuries.Head.Select(i => Injury(InjuryLocation.Head, i)))
+        var injuries = d.Combat.CriticalInjuries.Body.Select(i => Injury(rules, InjuryLocation.Body, i))
+            .Concat(d.Combat.CriticalInjuries.Head.Select(i => Injury(rules, InjuryLocation.Head, i)))
             .ToList();
 
         return new CharacterRulesDto(
@@ -64,7 +64,9 @@ internal static class CharacterRulesMapper
                 d.Cyberware.AnyLimbOptions.Value.Where(o => o.Covering).Select(o => o.Slug).ToList(),
                 d.Therapy.Kinds.Select(k => new TherapyKindDto(k.Id, k.Label, k.Cost, k.Recovery, k.Dv, k.Materials, k.Source)).ToList(),
                 d.Therapy.Payment.Value, CharacterRuleBook.Page(d.Therapy.Payment.Reference), d.Cyberware.SkillChip.Value),
-            MartialArtsDtos.Forms(MartialArtsRuleBook.Embedded), MartialArtsDtos.Shared(MartialArtsRuleBook.Embedded));
+            MartialArtsDtos.Forms(MartialArtsRuleBook.Embedded), MartialArtsDtos.Shared(MartialArtsRuleBook.Embedded),
+            Vehicles.VehicleRulesDto.From(Vehicles.VehicleRuleBook.Embedded, catalog),
+            new HospitalRulesDto(d.Combat.HospitalTreatment.Value, CharacterRuleBook.Page(d.Combat.HospitalTreatment.Reference)));
     }
 
     private static StartingSectionDto Section(string key, string label, StartingSection section, NpcCatalog catalog) =>
@@ -86,8 +88,8 @@ internal static class CharacterRulesMapper
         : i.MeatArm ? L.T($"{i.Name} (braço de carne)", $"{i.Name} (meat arm)")
         : i.Name;
 
-    private static CriticalInjuryDto Injury(InjuryLocation location, CriticalInjuryDefinition i) =>
-        new(location, i.Roll, i.Name, i.Effect, i.QuickFix, i.Treatment, i.DeathSave, i.QuickFixHeals);
+    private static CriticalInjuryDto Injury(CharacterRuleBook rules, InjuryLocation location, CriticalInjuryDefinition i) =>
+        new(location, i.Roll, i.Name, i.Effect, i.QuickFix, i.Treatment, i.DeathSave, i.QuickFixHeals, rules.TreatmentDv(i));
 
     private static List<RuleFactDto> Facts(CharacterRuleBook rules)
     {

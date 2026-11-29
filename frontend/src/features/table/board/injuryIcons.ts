@@ -20,6 +20,19 @@ export function injuryIcon(name: string): InjuryIcon {
   return 'generic';
 }
 
+export interface InjuryGroup { name: string; icon: InjuryIcon; count: number }
+
+/** The same injury taken again shows once with its count, in the order they were taken. */
+export function groupInjuries(names: readonly string[]): InjuryGroup[] {
+  const groups: InjuryGroup[] = [];
+  for (const name of names) {
+    const found = groups.find((g) => g.name === name);
+    if (found) found.count++;
+    else groups.push({ name, icon: injuryIcon(name), count: 1 });
+  }
+  return groups;
+}
+
 /** Up to 8 slots on a circle of `radius`: the first on top, then alternating left and right downward. */
 export function arcPositions(count: number, radius: number): { x: number; y: number }[] {
   const step = Math.PI / 5; // 36° between neighbours

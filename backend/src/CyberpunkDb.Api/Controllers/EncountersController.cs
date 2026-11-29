@@ -60,6 +60,14 @@ public sealed class EncountersController(EncounterService encounters) : Controll
     public Task<EncounterDetailDto> SetActive(int id, string combatantId, EncounterVersionRequest request, CancellationToken ct) =>
         encounters.SetActiveAsync(id, combatantId, request, ct);
 
+    [HttpPost("{id:int}/combatants/{combatantId}/awareness")]
+    public Task<EncounterDetailDto> SetAwareness(int id, string combatantId, CombatantAwarenessRequest request, CancellationToken ct) =>
+        encounters.SetAwarenessAsync(id, combatantId, request, ct);
+
+    [HttpPost("{id:int}/combatants/{combatantId}/queue-name")]
+    public Task<EncounterDetailDto> SetQueueName(int id, string combatantId, CombatantQueueNameRequest request, CancellationToken ct) =>
+        encounters.SetQueueNameAsync(id, combatantId, request, ct);
+
     [HttpPost("{id:int}/next-turn")]
     public Task<EncounterDetailDto> NextTurn(int id, EncounterVersionRequest request, CancellationToken ct) => encounters.NextTurnAsync(id, request, ct);
 

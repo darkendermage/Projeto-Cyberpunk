@@ -8,7 +8,7 @@ import { initials, tokenStatus, type TokenFighter } from '../tokens';
 import { HOLD_MS, inRect, MOVE_TOLERANCE, rectFrom, toggleSelection } from './gestures';
 import { missPoint, type AttackEffect } from './effects';
 import { spriteFit } from '../../../lib/portraitFocus';
-import { arcPositions, drawInjuryIcon, injuryIcon } from './injuryIcons';
+import { arcPositions, drawInjuryIcon, groupInjuries } from './injuryIcons';
 
 export type BoardTool = 'select' | 'ruler' | 'template' | 'token';
 
@@ -676,26 +676,36 @@ export class BoardController {
     node.alpha = data.gm && token.visibility !== 'All' ? 0.55 : 1;
   }
 
-  // Small icons in an arc over the token, the 8th slot shows "+N"; hover names it.
+  // One icon per kind of injury in an arc over the token (the same one taken twice shows "2"); past 4 kinds the
+  // last slot shows "+N"; hover names them.
   private drawInjuries(node: Container, injuries: readonly string[], w: number, h: number) {
     if (injuries.length === 0) return;
+    const groups = groupInjuries(injuries);
+    const shown = groups.length > 5 ? 4 : groups.length;
     const r = Math.max(7, Math.min(11, Math.min(w, h) * 0.14));
-    const slots = arcPositions(injuries.length, Math.max(w, h) / 2 + r * 0.6);
+    const slots = arcPositions(groups.length > 5 ? 5 : groups.length, Math.max(w, h) / 2 + r * 0.6);
     slots.forEach((p, i) => {
-      const more = i === 7 && injuries.length > 8;
+      const more = i >= shown;
+      const rest = groups.slice(shown);
       const icon = new Container();
       icon.position.set(p.x, p.y);
       icon.eventMode = 'static';
       icon.cursor = 'help';
       const g = new Graphics().circle(0, 0, r).fill({ color: 0x14070a, alpha: 0.95 }).stroke({ width: 2, color: 0xff2a3d });
-      if (!more) drawInjuryIcon(g, injuryIcon(injuries[i]), r);
+      if (!more) drawInjuryIcon(g, groups[i].icon, r);
       icon.addChild(g);
       if (more) {
-        const plus = new Text({ text: `+${injuries.length - 7}`, style: { fontFamily: FONT, fontSize: r, fontWeight: '700', fill: 0xffffff }, resolution: 2 });
+        const plus = new Text({ text: `+${rest.reduce((n, x) => n + x.count, 0)}`, style: { fontFamily: FONT, fontSize: r, fontWeight: '700', fill: 0xffffff }, resolution: 2 });
         plus.anchor.set(0.5);
         icon.addChild(plus);
+      } else if (groups[i].count > 1) {
+        const count = new Text({ text: `${groups[i].count}`, style: { fontFamily: FONT, fontSize: r * 0.95, fontWeight: '700', fill: 0xffcf3a, stroke: { color: 0x000000, width: 3 } }, resolution: 2 });
+        count.anchor.set(0.5);
+        count.position.set(r * 0.85, r * 0.75);
+        icon.addChild(count);
       }
-      const name = more ? injuries.slice(7).join(', ') : injuries[i];
+      const named = (x: { name: string; count: number }) => (x.count > 1 ? `${x.name} ×${x.count}` : x.name);
+      const name = more ? rest.map(named).join(', ') : named(groups[i]);
       let label: Text | null = null;
       icon.on('pointerover', () => {
         label = new Text({ text: name, style: { fontFamily: FONT, fontSize: 12, fontWeight: '700', fill: 0xffffff, stroke: { color: 0x000000, width: 3 } }, resolution: 2 });

@@ -7,7 +7,7 @@ import { tableApi, tableKeys } from '../../api/table';
 import type { SceneGrid, SceneView, TableMessage, TableMusicState } from '../../api/tableTypes';
 import { Dices, Gift, Trash2, Volume2, VolumeX, History } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { Button, EmptyState, ErrorState, IconButton, Select, Spinner } from '../../components/ui/ui';
+import { Button, EmptyState, ErrorState, IconButton, Select, Spinner, Switch } from '../../components/ui/ui';
 import { useToast } from '../../state/ToastContext';
 import { lang, t } from '../../i18n';
 import type { BoardCallbacks, BoardData, BoardTool, TemplateDraft } from './board/BoardController';
@@ -272,7 +272,7 @@ export function GmTablePage() {
     if (m.kind === 'Attack') return undoAttack(m);
     if (m.kind !== 'Roll' || m.roll?.kind !== 'Damage' || !encounter.data) return null;
     return <ApplyDamage total={m.roll.total} encounter={encounter.data}
-      onApply={(id, location) => command.mutate(damageCommand(m.roll!, id, location),
+      onApply={(id, location, melee) => command.mutate(damageCommand(m.roll!, id, location, melee),
         { onSuccess: () => toast.notify(t('Dano aplicado.', 'Damage applied.')), onError: (e) => toast.notify(problemMessage(e), 'error') })} />;
   };
 
@@ -433,9 +433,11 @@ export function GmTablePage() {
 }
 
 /** Under a damage roll: send it to a fighter of the linked fight through the combat table's own damage action. */
-function ApplyDamage({ total, encounter, onApply }: { total: number; encounter: EncounterDetail; onApply: (combatantId: string, location: InjuryLocation) => void }) {
+function ApplyDamage({ total, encounter, onApply }: { total: number; encounter: EncounterDetail; onApply: (combatantId: string, location: InjuryLocation, melee: boolean) => void }) {
   const [target, setTarget] = useState('');
   const [location, setLocation] = useState<InjuryLocation>('Body');
+  // melee weapons ignore half the armor (CP:R p.176)
+  const [melee, setMelee] = useState(false);
   return (
     <div className={styles.row}>
       <Select aria-label={t('Alvo do dano', 'Damage target')} value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -446,7 +448,8 @@ function ApplyDamage({ total, encounter, onApply }: { total: number; encounter: 
         <option value="Body">{t('Corpo', 'Body')}</option>
         <option value="Head">{t('Cabeça', 'Head')}</option>
       </Select>
-      <Button disabled={!target} onClick={() => onApply(target, location)}>{t(`Aplicar ${total}`, `Apply ${total}`)}</Button>
+      <Switch checked={melee} onChange={setMelee} label={t('Corpo a corpo (½ SP)', 'Melee (½ SP)')} />
+      <Button disabled={!target} onClick={() => onApply(target, location, melee)}>{t(`Aplicar ${total}`, `Apply ${total}`)}</Button>
     </div>
   );
 }

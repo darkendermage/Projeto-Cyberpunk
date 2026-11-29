@@ -30,6 +30,7 @@ public sealed class CharacterService(
     EconomyOperations economy,
     CombatOperations combat,
     WearableOperations wearables,
+    VehicleOperations vehicles,
     NpcCatalogProvider catalogs,
     ICharacterObserver observer)
 {
@@ -555,6 +556,37 @@ public sealed class CharacterService(
     public Task<CharacterDetailDto> HostWeaponAsync(int id, HostWeaponRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, c => cyberware.HostWeapon(c.Sheet, r, c), ct);
 
+    // garage
+    public Task<CharacterDetailDto> AddVehicleAsync(int id, AddVehicleRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.Add(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> RemoveVehicleAsync(int id, RemoveVehicleRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.Remove(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> AddVehicleUpgradeAsync(int id, VehicleUpgradeRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.AddUpgrade(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> RemoveVehicleUpgradeAsync(int id, RemoveVehicleUpgradeRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.RemoveUpgrade(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> VehicleStateAsync(int id, VehicleStateRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.SetState(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> VehicleDamageAsync(int id, VehicleDamageRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.Damage(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> VehicleFamilyRepairAsync(int id, VehicleRefRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.FamilyRepair(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> VehicleMountAsync(int id, VehicleMountRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.Mount(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> VehicleRespecAsync(int id, VersionRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.Respec(c.Sheet, r, c), ct);
+
+    public Task<CharacterDetailDto> VehicleFromInventoryAsync(int id, VehicleFromInventoryRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => vehicles.FromInventory(c.Sheet, r, c), ct);
+
     public Task<CharacterDetailDto> ReplaceCyberwareAsync(int id, ReplaceCyberwareRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, c => cyberware.Replace(c.Sheet, r, c), ct);
 
@@ -654,6 +686,9 @@ public sealed class CharacterService(
 
     public Task<CharacterDetailDto> AddInjuryAsync(int id, AddInjuryRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, c => combat.AddInjury(RequireFinalized(c.Sheet), r, c), ct);
+
+    public Task<CharacterDetailDto> TreatInjuriesAsync(int id, TreatInjuriesRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, c => combat.TreatInjuries(c.Sheet, r, c), ct);
 
     public Task<CharacterDetailDto> UpdateInjuryAsync(int id, string injuryId, UpdateInjuryRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, c => combat.UpdateInjury(c.Sheet, injuryId, r, c), ct);

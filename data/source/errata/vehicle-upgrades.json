@@ -63,6 +63,8 @@
     },
     "aerozep-selfsealing-gasbag": {
       "category": "vehicle-upgrades",
+      "price": 5000,
+      "priceCategory": "Luxury",
       "tags": [],
       "attributes": {
         "upgradeType": "Vehicle",
@@ -73,6 +75,8 @@
     },
     "hangar-vehicle-upgrade": {
       "category": "vehicle-upgrades",
+      "price": 5000,
+      "priceCategory": "Luxury",
       "tags": [],
       "attributes": {
         "upgradeType": "Vehicle",
@@ -83,6 +87,8 @@
     },
     "reinforced-hull-tires": {
       "category": "vehicle-upgrades",
+      "price": 1000,
+      "priceCategory": "VeryExpensive",
       "tags": [],
       "attributes": {
         "upgradeType": "Vehicle",
@@ -93,6 +99,8 @@
     },
     "sealed-environment": {
       "category": "vehicle-upgrades",
+      "price": 1000,
+      "priceCategory": "VeryExpensive",
       "tags": [],
       "attributes": {
         "upgradeType": "Vehicle",
@@ -103,6 +111,8 @@
     },
     "submersible-upgrade": {
       "category": "vehicle-upgrades",
+      "price": 5000,
+      "priceCategory": "Luxury",
       "tags": [],
       "attributes": {
         "upgradeType": "Vehicle",
@@ -113,6 +123,8 @@
     },
     "titanic-hull": {
       "category": "vehicle-upgrades",
+      "price": 5000,
+      "priceCategory": "Luxury",
       "tags": [],
       "attributes": {
         "upgradeType": "Vehicle",

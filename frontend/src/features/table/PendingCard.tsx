@@ -33,7 +33,7 @@ export function PendingCard({ pending, mine, gm, busy, onDodge, onCritical, onCa
       {pending.step === 'Defense' && (
         <span className={styles.muted}>
           {t('REF 8+: esquivar troca o DV pela sua rolagem de Evasion (CP:R p.172).', 'REF 8+: dodging replaces the DV with your Evasion roll (CP:R p.172).')}
-          {!!pending.dodgePenalty && t(` Já inclui ${pending.dodgePenalty} pelas esquivas desta rodada.`, ` Already includes ${pending.dodgePenalty} for this Round's dodges.`)}
+          {!!pending.dodgePenalty && t(` Já inclui ${pending.dodgePenalty} pelas esquivas desde o último turno.`, ` Already includes ${pending.dodgePenalty} for the dodges since the last Turn.`)}
         </span>
       )}
       <div className={styles.row}>

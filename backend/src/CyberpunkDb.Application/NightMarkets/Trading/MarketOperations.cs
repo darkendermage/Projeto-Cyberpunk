@@ -175,7 +175,8 @@ public sealed class MarketOperations(NightMarketRuleBook rules, MarketPricing pr
         var listed = build.Item(item, stall, slot.Origin, slot.Label, slot.GoodsId, rolled: slot.Origin != ListingOrigin.Midnight);
         if (listed.Count == 0) throw new ConflictException(L.T($"{item.Name} já está à venda neste mercado.", $"{item.Name} is already for sale at this market."));
         change.Commit(build);
-        state.OpenSlots.Remove(slot);
+        // a generic line keeps offering its category
+        if (!slot.Generic) state.OpenSlots.Remove(slot);
         change.Log("slot", $"{slot.Label}: {item.Name}");
     }
 

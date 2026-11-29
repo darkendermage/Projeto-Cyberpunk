@@ -362,6 +362,8 @@ public sealed record CombatRules
     public Ruled<CriticalInjuryRule> CriticalInjury { get; init; } = new();
     public Ruled<string> QuickFix { get; init; } = new();
     public Ruled<string> Treatment { get; init; } = new();
+    // pay the highest DV, every injury at that DV or lower is treated (CP:R p.225)
+    public Ruled<HospitalTier[]> HospitalTreatment { get; init; } = new();
     public Ruled<bool> CybertechOnCyberware { get; init; } = new();
     public CriticalInjuryTables CriticalInjuries { get; init; } = new();
 }
@@ -389,6 +391,8 @@ public sealed record SuppressiveFireRule
     public int RangeMeters { get; init; }
     public string Check { get; init; } = "";
 }
+
+public sealed record HospitalTier(int Dv, int Price);
 
 public sealed record CriticalInjuryRule
 {
@@ -425,6 +429,8 @@ public sealed record CharacterCyberwareRules
     public Ruled<PopupWeaponRule[]> PopupWeapons { get; init; } = new();
     // the skill is picked on purchase; its price depends on it (CP:R p.358)
     public Ruled<SkillChipRule> SkillChip { get; init; } = new();
+    // requirements the system can check (Linear Frames: BODY and Grafted Muscle count)
+    public Ruled<CheckedRequirement[]> CheckedRequirements { get; init; } = new();
     public Ruled<string[]> MeatArmOptions { get; init; } = new();
     public Ruled<string[]> MeatLegOptions { get; init; } = new();
     public Ruled<MeatLimbs> MeatLimbs { get; init; } = new();
@@ -442,6 +448,8 @@ public sealed record CharacterCyberwareRules
 }
 
 public sealed record AnyLimbOption(string Slug, bool Covering);
+
+public sealed record CheckedRequirement(string Slug, int? MinBody = null, string? RequiresSlug = null, int RequiresCount = 1);
 
 public sealed record SkillChipRule(string Slug, int Level, int Price, int PriceDoubleCost);
 

@@ -36,8 +36,8 @@ export function tokenStatus(f: TokenFighter): TokenStatus {
 export const damageFormula = (damage: string): string | null => damage.replace(/\s+/g, '').match(/^\d*d\d+([+-]\d+)?/i)?.[0] ?? null;
 
 // Two 6s make it a crit there too (+5 to HP and an injury roll, CP:R p.187).
-export const damageCommand = (roll: RollResult, combatantId: string, location: InjuryLocation) =>
-  ({ path: `combatants/${combatantId}/damage`, body: { amount: roll.total, location, critical: roll.criticalInjury } });
+export const damageCommand = (roll: RollResult, combatantId: string, location: InjuryLocation, halveArmor = false) =>
+  ({ path: `combatants/${combatantId}/damage`, body: { amount: roll.total, location, critical: roll.criticalInjury, halveArmor } });
 
 export function initials(label: string): string {
   const words = label.replace(/[#]/g, ' ').trim().split(/\s+/).filter(Boolean);

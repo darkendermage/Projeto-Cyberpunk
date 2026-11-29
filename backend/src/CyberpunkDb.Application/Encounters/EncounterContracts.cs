@@ -7,6 +7,12 @@ namespace CyberpunkDb.Application.Encounters;
 
 public sealed record CreateEncounterRequest(string? Name);
 public sealed record EncounterVersionRequest(int Version);
+
+// Show: null = automatic (name while the players see the token), true = always the name, false = "???"
+public sealed record CombatantQueueNameRequest(int Version, bool? Show);
+
+// NPC Solo's Combat Awareness points (CP:R p.146), same keys as the sheet's Role split
+public sealed record CombatantAwarenessRequest(int Version, Dictionary<string, int> Split);
 public sealed record UpdateEncounterRequest(int Version, string Name, string? Notes);
 
 // empty fields take the combat-rules.json defaults

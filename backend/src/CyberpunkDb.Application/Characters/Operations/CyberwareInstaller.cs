@@ -43,7 +43,20 @@ public sealed class CyberwareInstaller(CharacterRuleBook rules, IDiceRoller dice
             : options.MeatLimb
                 ? OnMeatLimb(sheet, catalog, item, options.Side)
                 : WithPlanner(sheet, catalog, mechanics, item, options.Side);
+        // no Cyberarm with room: a meat-arm option (Wolvers, Rippers...) goes into a free meat arm (CP:R p.115)
+        if (error is not null && !options.MeatLimb && (rules.IsMeatArmOption(item.Slug) || rules.IsMeatLegOption(item.Slug)))
+        {
+            var meat = OnMeatLimb(sheet, catalog, item, options.Side);
+            if (meat.Item2 is null) (added, error) = meat;
+        }
         if (error is not null) return (null, error);
+        var checkedSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var piece in added!.Select(p => catalog.Find(p.ItemId)).OfType<CatalogItem>())
+        {
+            if (rules.Document.Cyberware.CheckedRequirements.Value?.FirstOrDefault(r => r.Slug.Equals(piece.Slug, StringComparison.OrdinalIgnoreCase)) is not { } req) continue;
+            if (CheckRequirement(sheet, catalog, piece, req) is { } problem) return (null, problem);
+            checkedSlugs.Add(piece.Slug);
+        }
 
         added = AssignSides(sheet, catalog, added!, options.Side);
 
@@ -71,12 +84,37 @@ public sealed class CyberwareInstaller(CharacterRuleBook rules, IDiceRoller dice
 
         var requirements = pieces
             .Select(p => catalog.Find(p.ItemId)!)
+            .Where(i => !checkedSlugs.Contains(i.Slug))
             .Select(i => (i.Name, Text: mechanics.FreeTextRequirement(i, catalog)))
             .Where(x => x.Text is not null && !(fbc && x.Text!.Contains("Full Body Conversion", StringComparison.OrdinalIgnoreCase)))
             .Select(x => $"{x.Name}: {x.Text}")
             .ToList();
         return (new InstallPlan(pieces, pieces.Sum(p => catalog.Find(p.ItemId)?.Price ?? 0), pieces.Sum(p => p.HumanityLossApplied),
             min, max, requirements), null);
+    }
+
+    // BODY counts cyberware (Grafted Muscle) but not a Linear Frame already installed
+    private string? CheckRequirement(CharacterSheet sheet, NpcCatalog catalog, CatalogItem item, CheckedRequirement req)
+    {
+        var source = CharacterRuleBook.Page(rules.Document.Cyberware.CheckedRequirements.Reference);
+        if (req.RequiresSlug is { } slug)
+        {
+            var count = sheet.Cyberware.Count(c => catalog.Find(c.ItemId)?.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase) == true);
+            if (count < req.RequiresCount)
+            {
+                var name = catalog.Find(slug)?.Name ?? slug;
+                return L.T($"{item.Name} exige {req.RequiresCount}x {name} instalado(s); há {count} ({source}).", $"{item.Name} requires {req.RequiresCount}x {name} installed; there are {count} ({source}).");
+            }
+        }
+        if (req.MinBody is { } minBody)
+        {
+            var withoutFrames = sheet with { Cyberware = sheet.Cyberware.Where(c => catalog.Find(c.ItemId)?.Armor is not { Implanted: true }).ToList() };
+            var body = new CharacterCalculator(rules).Calculate(withoutFrames, catalog).Stats
+                .FirstOrDefault(s => s.Key.Equals("BODY", StringComparison.OrdinalIgnoreCase))?.Effective ?? sheet.Stat("BODY");
+            if (body < minBody)
+                return L.T($"{item.Name} exige BODY {minBody}; o personagem tem BODY {body} ({source}).", $"{item.Name} requires BODY {minBody}; the character has BODY {body} ({source}).");
+        }
+        return null;
     }
 
     // placement strategies

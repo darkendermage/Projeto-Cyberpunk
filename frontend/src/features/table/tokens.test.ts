@@ -42,7 +42,8 @@ describe('damageFormula', () => {
 describe('damageCommand', () => {
   it('carries the Critical Injury of the roll to the combat table', () => {
     const roll = { formula: '3d6', kind: 'Damage' as const, terms: [], total: 17, critical: null, criticalInjury: true };
-    expect(damageCommand(roll, 'C2', 'Head')).toEqual({ path: 'combatants/C2/damage', body: { amount: 17, location: 'Head', critical: true } });
+    expect(damageCommand(roll, 'C2', 'Head')).toEqual({ path: 'combatants/C2/damage', body: { amount: 17, location: 'Head', critical: true, halveArmor: false } });
+    expect(damageCommand(roll, 'C2', 'Body', true).body.halveArmor).toBe(true);
     expect(damageCommand({ ...roll, criticalInjury: false }, 'C2', 'Body').body.critical).toBe(false);
   });
 });

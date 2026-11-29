@@ -144,6 +144,11 @@ export interface FighterView {
   initiativeParts?: { label: string; value: number }[] | null;
   dodgeAnyRef?: boolean;
   activeCyber?: Record<string, ActiveCyberState> | null;
+  /** Players' Initiative queue: null = name while they see the token, true = name, false = "???". */
+  queueName?: boolean | null;
+  /** NPCs: Role and Rank from the sheet they joined with (a Solo gets Combat Awareness, CP:R p.146). */
+  role?: string | null;
+  roleRank?: number;
 }
 
 /** What an implant does at the table (character-rules.json cyberwareEffects). */

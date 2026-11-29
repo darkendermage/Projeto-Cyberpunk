@@ -14,7 +14,9 @@ public sealed record PlayerFighterDto(
     IReadOnlyList<WeaponView>? Weapons, IReadOnlyList<string>? RoundFlags = null,
     int? LuckAvailable = null, int DodgePenalty = 0, int? ShieldHp = null, int? ShieldHpMax = null,
     // own fighter: implant effects and what's switched on (Sandevistan...)
-    IReadOnlyList<Characters.Calculation.CyberTraitLine>? Traits = null, IReadOnlyDictionary<string, ActiveCyberState>? ActiveCyber = null);
+    IReadOnlyList<Characters.Calculation.CyberTraitLine>? Traits = null, IReadOnlyDictionary<string, ActiveCyberState>? ActiveCyber = null,
+    // in the fight but unknown to this seat: shown as "???" with nothing else
+    bool Masked = false);
 
 // the combat log stays with the GM
 public sealed record PlayerEncounterDto(int Id, string Name, int Round, string? ActiveId, IReadOnlyList<PlayerFighterDto> Queue,
@@ -22,8 +24,8 @@ public sealed record PlayerEncounterDto(int Id, string Name, int Round, string? 
 
 public static class PlayerEncounters
 {
-    // Combatants hidden from the seat, and enemies without a token yet, stay out of the queue so an ambush isn't
-    // given away by the Initiative order.
+    // Everyone in the fight takes their place in the queue. Combatants hidden from the seat (and enemies without a
+    // token yet) show as "???" unless the GM chose to show the name; the GM can also mask a visible one.
     public static PlayerEncounterDto For(EncounterDetailDto detail, TableSeat seat, SceneState? scene)
     {
         var hidden = scene?.Tokens.Where(t => t.CombatantId is not null && !SceneViews.CanSee(t, seat)).Select(t => t.CombatantId!).ToHashSet()
@@ -33,14 +35,20 @@ public static class PlayerEncounters
             var placed = scene.Tokens.Where(t => t.CombatantId is not null).Select(t => t.CombatantId!).ToHashSet();
             hidden.UnionWith(detail.Queue.Where(f => f.Side == CombatSide.Enemy && !placed.Contains(f.Id)).Select(f => f.Id));
         }
-        var queue = detail.Queue.Where(f => !hidden.Contains(f.Id)).Select(f => Fighter(f, seat)).ToList();
-        var active = detail.ActiveId is { } id && hidden.Contains(id) ? null : detail.ActiveId;
+        bool Masked(FighterView f) =>
+            (f.CharacterId is null || f.CharacterId != seat.CharacterId) && (f.QueueName is { } show ? !show : hidden.Contains(f.Id));
+        var queue = detail.Queue.Select(f => Masked(f) ? MaskedFighter(f) : Fighter(f, seat)).ToList();
+        var active = detail.ActiveId;
         // Everyone sees it; the seat that has to answer gets the buttons (target for dodge, attacker for the crit).
         var pending = detail.Pending;
         var mine = pending is not null && seat.CharacterId is { } own
                    && (pending.Step == PendingStep.Defense ? pending.TargetCharacterId == own : pending.AttackerCharacterId == own);
         return new PlayerEncounterDto(detail.Id, detail.Name, detail.Round, active, queue, pending, mine);
     }
+
+    private static PlayerFighterDto MaskedFighter(FighterView f) => new(
+        f.Id, "???", f.Side, f.Kind, f.Initiative, WoundState.Unhurt, false, false, [], [], null, false,
+        null, null, null, null, null, null, null, null, null, Masked: true);
 
     private static PlayerFighterDto Fighter(FighterView f, TableSeat seat)
     {

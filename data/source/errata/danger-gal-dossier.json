@@ -15,6 +15,49 @@
   },
   "additions": [
     {
+      "slug": "sovoil-mi-60",
+      "name": "SovOil Mi-60",
+      "category": "vehicles",
+      "manufacturer": "SovOil",
+      "description": "Trauma Team Squad NC4-2's SovOil Mi-60 is an AV-4 Multipurpose Aerodyne with an Armored Chassis, Bulletproof Glass, a Heavy Chassis, NOS, an Onboard Machine Gun, an Onboard Rocket Pod, and a Seating Upgrade. A surplus aerodyne left rotting since before the 4th Corporate War, rebuilt by Rockabye's Nomad family.",
+      "notes": "Conferido com Danger Gal Dossier, p. 120. Nomad Access 10.",
+      "price": 65000,
+      "priceCategory": "SuperLuxury",
+      "page": 120,
+      "tags": ["Nomad Access 10"],
+      "attributes": {
+        "vehicleType": "Aerodyne",
+        "speedMove": 40,
+        "topSpeedMph": 200,
+        "seats": 8,
+        "sdp": 120,
+        "armorSp": 13,
+        "motoRank": 10,
+        "includedUpgrades": "Armored Chassis, Bulletproof Glass, Heavy Chassis, NOS, Onboard Machine Gun, Onboard Rocket Pod e Seating Upgrade."
+      }
+    },
+    {
+      "slug": "diego-motors-chupacabra-speed-demon",
+      "name": "Diego Motors Chupacabra (Speed Demon)",
+      "category": "vehicles",
+      "manufacturer": "Diego Motors",
+      "description": "Speed Demon's Chupacabra: a Compact Groundcar with a Combat Plow, NOS, a Heavy Chassis and a Seating Upgrade.",
+      "notes": "Conferido com Danger Gal Dossier, p. 139. Nomad Access 5. Variante do Chupacabra do Black Chrome (37.000eb, Nomad Access 4) com Combat Plow a mais.",
+      "price": 38000,
+      "priceCategory": "SuperLuxury",
+      "page": 139,
+      "tags": ["Nomad Access 5"],
+      "attributes": {
+        "vehicleType": "Car",
+        "speedMove": 20,
+        "topSpeedMph": 100,
+        "seats": 6,
+        "sdp": 70,
+        "motoRank": 5,
+        "includedUpgrades": "Combat Plow, NOS, Heavy Chassis e Seating Upgrade."
+      }
+    },
+    {
       "tags": [],
       "manufacturer": "Rocklin Augmentics",
       "category": "gear",

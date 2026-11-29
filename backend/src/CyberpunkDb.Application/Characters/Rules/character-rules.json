@@ -1112,6 +1112,11 @@
     },
     "quickFix": { "value": "remove o efeito da lesão pelo resto do dia; cada tentativa leva 1 minuto; pode ser feito em si mesmo", "source": "CP:R p.222 (A Quick Fix will remove the Injury Effect for the rest of the day)" },
     "treatment": { "value": "remove o efeito da lesão permanentemente; cada tentativa leva 4 horas; não pode ser feito em si mesmo", "source": "CP:R p.222 (A Treatment will remove the Injury Effect permanently)" },
+    "hospitalTreatment": {
+      "value": [ { "dv": 17, "price": 1000 }, { "dv": 15, "price": 500 }, { "dv": 13, "price": 100 }, { "dv": 10, "price": 50 } ],
+      "source": "CP:R p.225 (When you check into a hospital, you are only charged for the Highest DV Stabilization or Treatment required to heal you fully... DV17 or higher 1,000eb, DV15 500eb, DV13 100eb, DV10 50eb)",
+      "note": "Paga-se o nível mais alto escolhido e todas as lesões com DV de Treatment igual ou menor saem tratadas. A DV de cada lesão é a menor do Treatment (ou do Quick Fix, quando ele já cura de vez)."
+    },
     "cybertechOnCyberware": { "value": true, "source": "CP:R p.222 (lesões em partes substituídas por cyberware podem ser tratadas com Cybertech no lugar de First Aid, Paramedic ou Surgery)" },
     "criticalInjuries": {
       "source": "CP:R p.187 (corpo) e p.188 (cabeça)",
@@ -1156,6 +1161,15 @@
       ],
       "source": "CP:R p.365 (Popup Melee Weapon: A One-Handed Light, Medium, or Heavy Melee Weapon... is installed in a Cyberarm; Popup Ranged Weapon: A One-Handed Ranged Weapon... provided by the user is permanently installed into the Cyberarm... can be drawn and stowed without an Action)",
       "note": "A arma vem do inventário do personagem e passa a contar como empunhada (sempre à mão)."
+    },
+    "checkedRequirements": {
+      "value": [
+        { "slug": "implanted-linear-frame-sigma", "minBody": 6, "requiresSlug": "grafted-muscle-and-bone-lace", "requiresCount": 1 },
+        { "slug": "implanted-linear-frame-beta", "minBody": 8, "requiresSlug": "grafted-muscle-and-bone-lace", "requiresCount": 2 },
+        { "slug": "implanted-linear-frame-omega", "minBody": 10, "requiresSlug": "grafted-muscle-and-bone-lace", "requiresCount": 3 }
+      ],
+      "source": "CP:R p.367 (Installation requires BODY 6 and Grafted Muscle and Bone Lace / BODY 8 and Two Grafted Muscle and Bone Lace); Interface RED 5 p.143 (Omega: BODY 10 and three)",
+      "note": "Conferidos pelo sistema: BODY atual com cyberware (Grafted Muscle conta), sem o próprio frame."
     },
     "meatArmOptions": {
       "value": ["big-knucks", "rippers", "scratchers", "slice-n-dice", "subdermal-grip", "tool-hand", "wolvers", "standard-hand"],

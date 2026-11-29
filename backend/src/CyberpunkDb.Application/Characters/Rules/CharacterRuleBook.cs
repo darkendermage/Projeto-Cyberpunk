@@ -6,7 +6,7 @@ using CyberpunkDb.Application.Npcs.Rules;
 namespace CyberpunkDb.Application.Characters.Rules;
 
 // character-rules.json plus the skill/cyberware rules shared with NpcRuleBook. Singleton.
-public sealed class CharacterRuleBook
+public sealed partial class CharacterRuleBook
 {
     private const string ResourceName = "CyberpunkDb.Application.Characters.Rules.character-rules.json";
 
@@ -104,6 +104,18 @@ public sealed class CharacterRuleBook
             .Where(p => p.Specialization == ChooseToken)
             .Select(p => p.Id)
             .ToList();
+
+    // the hospital tier an injury needs (CP:R p.225): lowest DV of its Treatment, or of its Quick Fix when that heals
+    // for good; unknown = the top tier
+    public int TreatmentDv(CriticalInjuryDefinition? def)
+    {
+        var text = def is null ? null : def.QuickFixHeals ? def.QuickFix : def.Treatment;
+        var dvs = DvPattern().Matches(text ?? "").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+        return dvs.Count > 0 ? dvs.Min() : Document.Combat.HospitalTreatment.Value.Max(t => t.Dv);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"DV\s*(\d+)")]
+    private static partial System.Text.RegularExpressions.Regex DvPattern();
 
     public CriticalInjuryDefinition? FindCriticalInjury(InjuryLocation location, string name)
     {

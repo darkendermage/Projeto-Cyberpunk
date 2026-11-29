@@ -61,7 +61,7 @@ public sealed record FighterView(
     IReadOnlyList<string>? RoundFlags = null,
     // PCs: LUCK left this session (CP:R p.130)
     int? LuckAvailable = null,
-    // house rule: -1 per dodge already tried this Round
+    // house rule: -1 per dodge already tried since the fighter's last Turn
     int DodgePenalty = 0,
     // a held Bulletproof Shield (CP:R p.184)
     int? ShieldHp = null, int? ShieldHpMax = null,
@@ -69,7 +69,11 @@ public sealed record FighterView(
     int? CutTheBullet = null,
     // PCs: what their implants do at the table, the Initiative bonuses (Kerenzikov, Sandevistan on) and what's switched on
     IReadOnlyList<CyberTraitLine>? Traits = null, IReadOnlyList<ValuePart>? InitiativeParts = null,
-    bool DodgeAnyRef = false, IReadOnlyDictionary<string, ActiveCyberState>? ActiveCyber = null)
+    bool DodgeAnyRef = false, IReadOnlyDictionary<string, ActiveCyberState>? ActiveCyber = null,
+    // GM's choice for the players' Initiative queue (Combatant.QueueName)
+    bool? QueueName = null,
+    // NPCs: Role and Rank from the snapshot (a Solo's Combat Awareness is set in the fight)
+    string? Role = null, int RoleRank = 0)
 {
     public bool HasCyberware(string slug) => Cyberware?.Contains(slug, StringComparer.OrdinalIgnoreCase) ?? false;
 
@@ -205,6 +209,9 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         }).ToList();
         weapons.AddRange(Unarmed(s.Body, s.Cyberarm, Skill(Brawling),
             s.Skills.Keys.Where(k => k.StartsWith(MartialArtsPrefix + ":", StringComparison.OrdinalIgnoreCase)).Select(k => (k, k.Split(':')[1], Skill(k)))));
+        // NPC Solo: Precision Attack, +1 per 3 points up to +3 (CP:R p.146), on every attack
+        var precision = Math.Min(3, c.Awareness.GetValueOrDefault("precisionAttack") / 3);
+        if (precision > 0) weapons = weapons.Select(w => WithPrecision(w, precision)).ToList();
 
         var basePenalty = c.Injuries.Count(i => i.DeathSave);
         var move = Math.Max(Stat("MOVE") + woundMove + c.Injuries.Sum(i => i.MovePenalty ?? 0), wound == WoundState.Mortally ? d.MortallyWounded.Value.MoveMinimum : 0);
@@ -218,7 +225,8 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
             basePenalty + c.DeathSavePenalty, s.Body, wound == WoundState.Mortally && !c.Dead, c.Dead, c.Stabilized,
             c.CoverId, null, null, s.Source,
             s.Stats.Select(x => new NamedValueDto(x.Key, x.Key.ToUpperInvariant(), x.Value)).ToList(),
-            s.Skills.Select(x => new NamedValueDto(x.Key, SkillLabel(x.Key), Skill(x.Key))).OrderBy(x => x.Label, StringComparer.OrdinalIgnoreCase).ToList());
+            s.Skills.Select(x => new NamedValueDto(x.Key, SkillLabel(x.Key), Skill(x.Key))).OrderBy(x => x.Label, StringComparer.OrdinalIgnoreCase).ToList(),
+            CombatAwareness: c.Awareness.Count > 0 ? c.Awareness : null, Role: s.Role, RoleRank: s.RoleRank);
     }
 
     // NPC ammo for an extra magazine (Tommyknocker shotgun, Crowd Buster battery...)
@@ -323,6 +331,8 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
             MaxSpHead = d.SpHead,
             Cyberarm = report.CyberLines.Any(l => l.Slug.Equals("cyberarm", StringComparison.OrdinalIgnoreCase)),
             Weapons = weapons,
+            Role = sheet.Role,
+            RoleRank = sheet.RoleRank,
         };
     }
 
@@ -349,6 +359,8 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         {
             CompendiumId = npc.Id,
             Source = source is null ? npc.Name : $"{source.Book} p.{source.Page}",
+            Role = npc.Role,
+            RoleRank = npc.RoleRank ?? 0,
             MaxHp = sheet.Hp,
             Body = stats.GetValueOrDefault("BODY"),
             Stats = stats,

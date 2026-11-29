@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddSingleton<CyberwareInstaller>();
         services.AddSingleton<CharacterCreationService>();
         services.AddSingleton<CyberwareOperations>();
+        services.AddSingleton<VehicleOperations>();
         services.AddSingleton<InventoryOperations>();
         services.AddSingleton<EconomyOperations>();
         services.AddSingleton<CombatOperations>();

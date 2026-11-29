@@ -172,7 +172,9 @@ public sealed record WeaponLine(
     bool Cyberware = false,
     int? Shots = null,
     // inside a Popup Melee / Ranged Weapon: always at hand (CP:R p.365)
-    string? HostedIn = null)
+    string? HostedIn = null,
+    // on a vehicle's Heavy Weapon Mount (CP:R p.164)
+    string? MountedOn = null)
 {
     public int AttackTotal => SkillTotal + (AttackBonuses?.Sum(p => p.Value) ?? 0);
 }
@@ -251,4 +253,6 @@ public sealed record CharacterReport(
     // Smart Glasses, Battleglove, Smart Ears...
     IReadOnlyList<WearableLine> Wearables,
     // what the implants do at the table (initiative, aimed shots, immunities, activations...)
-    IReadOnlyList<CyberTraitLine>? CyberTraits = null);
+    IReadOnlyList<CyberTraitLine>? CyberTraits = null,
+    // Vehicles tab (vehicle-rules.json)
+    Vehicles.GarageReport? Garage = null);

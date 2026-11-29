@@ -195,6 +195,8 @@ export interface CharacterSheet {
   wallet: { balance: number };
   progress: { ip: number; ipEarned: number };
   roleData: Record<string, unknown>;
+  /** Garage entries; the Vehicles tab reads report.garage. */
+  vehicles?: { id: string; itemId: number; origin: VehicleOrigin }[];
   notes?: string | null;
 }
 
@@ -368,6 +370,8 @@ export interface WeaponLine {
   destroyed?: boolean;
   /** Inside a Popup Melee / Ranged Weapon (its name): always at hand. */
   hostedIn?: string | null;
+  /** On a vehicle's Heavy Weapon Mount (the vehicle's name). */
+  mountedOn?: string | null;
 }
 
 export interface CyberLine {
@@ -517,6 +521,62 @@ export interface CharacterReport {
   fullBodyConversion: boolean;
   cyberwareEffects: CyberEffectLine[];
   wearables: WearableLine[];
+  /** Vehicles tab (vehicle-rules.json). */
+  garage?: GarageReport | null;
+}
+
+/** Family = lent by the Nomad's Family through Moto (can't be sold); Owned = bought or given; Crew = the HQ Garage car. */
+export type VehicleOrigin = 'Family' | 'Owned' | 'Crew';
+export type VehicleUpgradeOrigin = 'Included' | 'Moto' | 'Bought' | 'Tech' | 'Gift';
+export type VehicleAcquisition = 'Moto' | 'Buy' | 'Crew' | 'Gift';
+export type UpgradeMode = 'Moto' | 'Buy' | 'Tech' | 'Gift';
+
+export interface VehicleUpgradeLine {
+  id: string | null; itemId: number; slug: string; name: string; origin: VehicleUpgradeOrigin; pricePaid: number | null; pickedAtRank: number | null;
+  /** Moto Rank of the upgrade and its catalog effect (canonical PT, through tv). */
+  motoRank?: number | null; effect?: string | null;
+}
+/** Onboard weapon fired by the driver (or a passenger) with their Action (CP:R p.163-164). */
+export interface VehicleWeaponLine { upgrade: string; weaponItemId: number | null; weapon: string; damage: string | null; rof: number | null; magazine: number | null; operator: string; note: string | null }
+export interface VehicleMountLine { index: number; weaponInstanceId: string | null; weaponName: string | null }
+/** blocker = why it can't go on at all; motoReason = why not through Moto. */
+export interface UpgradeChoice {
+  itemId: number; slug: string; name: string; motoRank: number | null; buyPrice: number; techPrice: number; techDv: number;
+  moto: boolean; buy: boolean; tech: boolean; blocker: string | null; motoReason: string | null; count: number; invented: boolean;
+  freeWeapons: { itemId: number; name: string }[]; source: string | null;
+}
+/** Interface RED 5 upkeep: covered = the Lifestyle pays for it; else a Vehicle Tech check at dv. */
+export interface VehicleUpkeep { value: number; exempt: boolean; covered: boolean; dv: number | null; time: string | null; lifestyle: string | null }
+export interface VehicleLine {
+  id: string; itemId: number; slug: string; name: string; catalogName: string; origin: VehicleOrigin; class: string; classLabel: string;
+  sdpMax: number; sdp: number; sp: number; seats: number; move: number | null; mph: number | null; rooms: number | null;
+  glassMax: number; glass: number; out: boolean; inShopUntil: string | null; destroyed: boolean; damaged: boolean;
+  pickedAtRank: number | null; price: number | null; source: string | null;
+  upgrades: VehicleUpgradeLine[]; weapons: VehicleWeaponLine[]; mounts: VehicleMountLine[];
+  mountCandidates: { instanceId: string; name: string }[]; upgradeOptions: UpgradeChoice[]; traits: string[];
+  upkeep: VehicleUpkeep; warnings: string[]; lastMaintenance: string | null; notes: string | null;
+  /** VehicleType (catalog art), Nomad Access, the player's picture and round token. */
+  type: string; motoRank: number | null; imageUrl: string | null; tokenUrl: string | null;
+}
+export interface VehicleChoice {
+  itemId: number; slug: string; name: string; classLabel: string; motoRank: number | null; price: number | null;
+  sdp: number | null; move: number | null; seats: number | null; sp: number | null; canPick: boolean; reason: string | null; source: string | null;
+  /** VehicleType; stock = a core Family Motorpool vehicle (the others come by Nomad Access). */
+  type: string; stock: boolean;
+}
+export interface MotoPickLine { kind: 'vehicle' | 'upgrade'; name: string; vehicleId: string; vehicleName: string; rank: number | null }
+export interface GarageReport {
+  nomad: boolean; motoRank: number; picksUsed: number; picksFree: number; allOut: boolean;
+  vehicles: VehicleLine[]; catalog: VehicleChoice[]; warnings: string[]; picks: MotoPickLine[];
+}
+export interface VehicleRules {
+  motoNote: string; motoSource: string; oneOutNote: string | null; allOutRank: number; rank10UpgradePrice: number;
+  familyRepairFee: number; familyRepairDays: number; familyRepairSource: string; tiers: { min: number; max: number; vehicles: string[] }[];
+  marketRank1: number; marketOther: number; marketSource: string;
+  repairNote: string; repairSource: string; repairLevels: { id: string; label: string; dv: number; time: string }[];
+  techNote: string; techSource: string; techTime: string; techDv: number;
+  maintenanceNote: string; maintenanceSource: string; malfunctions: { roll: number; text: string }[];
+  hqGarageNote: string; hqGarageSource: string; hqGarageItemId: number | null;
 }
 
 export interface CharacterIssue {
@@ -683,6 +743,8 @@ export interface CriticalInjuryRule {
   treatment: string;
   deathSave: boolean;
   quickFixHeals: boolean;
+  /** Hospital tier it needs (CP:R p.225): the lowest DV of its Treatment. */
+  treatmentDv?: number;
 }
 
 export interface CharacterRules {
@@ -718,6 +780,9 @@ export interface CharacterRules {
   /** Martial Arts forms and their Special Moves (server rules). */
   martialArts: MartialArtForm[];
   sharedMoves: SpecialMove[];
+  vehicles?: VehicleRules | null;
+  /** Hospital prices by the highest Treatment DV of the visit (CP:R p.225). */
+  hospital?: { tiers: { dv: number; price: number }[]; source: string } | null;
 }
 
 /** kind: attack = one strike at the table; defense = an answer to an attack (Cut the Bullet); check = roll against dv. */

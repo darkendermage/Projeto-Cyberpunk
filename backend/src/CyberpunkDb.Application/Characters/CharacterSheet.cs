@@ -18,6 +18,8 @@ public sealed record CharacterSheet
     public Dictionary<string, int> Skills { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public List<InventoryEntry> Inventory { get; init; } = [];
     public List<CharacterCyberware> Cyberware { get; init; } = [];
+    // garage: Nomad Family vehicles (CP:R p.161), bought ones and the crew car (No Place Like Home p.3)
+    public List<CharacterVehicle> Vehicles { get; init; } = [];
     public CombatState Combat { get; init; } = new();
     public List<CriticalInjuryRecord> Injuries { get; init; } = [];
     public HumanityState Humanity { get; init; } = new();
@@ -56,6 +58,7 @@ public sealed record CharacterSheet
                 .ToDictionary(g => g.Key, g => g.Max(kv => kv.Value)), StringComparer.OrdinalIgnoreCase),
         Inventory = Inventory ?? [],
         Cyberware = Cyberware ?? [],
+        Vehicles = (Vehicles ?? []).Select(v => v with { Upgrades = v.Upgrades ?? [], MountedWeaponIds = v.MountedWeaponIds ?? [] }).ToList(),
         Combat = Combat ?? new(),
         Injuries = Injuries ?? [],
         Humanity = Humanity ?? new(),
@@ -210,6 +213,53 @@ public sealed record InventoryEntry
     public string? Notes { get; init; }
     // a Skill Chip bought for a skill, before it is installed
     public string? SkillKey { get; init; }
+}
+
+// Family = lent by the Nomad's Family through Moto (can't be sold), Owned = bought or given, Crew = the HQ Garage car
+public enum VehicleOrigin { Family, Owned, Crew }
+
+// Moto = a Moto pick, Bought = paid in eb, Tech = Upgrade Expertise or an invented upgrade, Gift = given by the GM.
+// Upgrades a named vehicle comes with are not stored: they come from vehicle-rules.json and are already in its stats.
+public enum VehicleUpgradeOrigin { Moto, Bought, Tech, Gift }
+
+public sealed record CharacterVehicle
+{
+    public string Id { get; init; } = "";
+    public int ItemId { get; init; }
+    public VehicleOrigin Origin { get; init; } = VehicleOrigin.Owned;
+    public string? Nickname { get; init; }
+    // null = full
+    public int? CurrentSdp { get; init; }
+    // Bulletproof Glass HP (null = full)
+    public int? CurrentGlassHp { get; init; }
+    // the Family vehicle the Nomad has with them (CP:R p.162: one at a time below Rank 10)
+    public bool Out { get; init; }
+    // destroyed Family vehicle being fixed by the Family (1 week, CP:R p.162)
+    public DateOnly? InShopUntil { get; init; }
+    // Interface RED 5 "Damaged" condition
+    public bool Damaged { get; init; }
+    public DateOnly? LastMaintenance { get; init; }
+    public List<VehicleUpgradeEntry> Upgrades { get; init; } = [];
+    // inventory weapons on Vehicle Heavy Weapon Mounts, one per mount
+    public List<string> MountedWeaponIds { get; init; } = [];
+    // Moto Rank when it was picked (Family only)
+    public int? PickedAtRank { get; init; }
+    public int? PricePaid { get; init; }
+    public DateTime? AcquiredAt { get; init; }
+    public string? Notes { get; init; }
+    // the player's own picture and round token (uploaded media, like the table's images)
+    public Guid? ImageMediaId { get; init; }
+    public Guid? TokenMediaId { get; init; }
+}
+
+public sealed record VehicleUpgradeEntry
+{
+    public string Id { get; init; } = "";
+    public int ItemId { get; init; }
+    public VehicleUpgradeOrigin Origin { get; init; }
+    public int? PickedAtRank { get; init; }
+    public int? PricePaid { get; init; }
+    public DateTime? InstalledAt { get; init; }
 }
 
 public sealed record WeaponState

@@ -124,7 +124,9 @@ export const IMPORT_MAX_BYTES = 12 * 1024 * 1024;
 /** Downloads one character's export file; the server names it after the character. */
 export function downloadCharacter(id: number) {
   const link = document.createElement('a');
-  link.href = characterApi.exportUrl(id);
+  // a player's screen downloads its own hosted sheet with the seat key (a link can't send headers)
+  const seat = seatContext();
+  link.href = characterApi.exportUrl(id) + (seat ? `?seat=${encodeURIComponent(seat)}` : '');
   link.download = '';
   document.body.appendChild(link);
   link.click();

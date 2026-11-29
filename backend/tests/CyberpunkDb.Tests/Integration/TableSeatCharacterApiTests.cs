@@ -76,16 +76,25 @@ public class TableSeatCharacterApiTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Delete_duplicate_export_import_refused_on_player_port()
+    public async Task Delete_duplicate_import_refused_on_player_port()
     {
         var (seat, own, _) = await Seated("Proibido");
 
         (await _t.Raw(_t.Player, HttpMethod.Delete, $"/api/characters/{own.Id}", seat: seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _t.Raw(_t.Player, HttpMethod.Post, $"/api/characters/{own.Id}/duplicate", seat: seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await _t.Raw(_t.Player, HttpMethod.Get, $"/api/characters/{own.Id}/export", seat: seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _t.Raw(_t.Player, HttpMethod.Post, "/api/characters/import", new { }, seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _t.Raw(_t.Player, HttpMethod.Post, "/api/characters", new { name = "x" }, seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _t.Send<CharacterDetailDto>(_t.Gm, HttpMethod.Get, $"/api/characters/{own.Id}")).Id.Should().Be(own.Id, "the character is still there");
+    }
+
+    [Fact]
+    public async Task The_seat_downloads_its_own_hosted_sheet_only()
+    {
+        var (seat, own, other) = await Seated("Baixar");
+
+        (await _t.Raw(_t.Player, HttpMethod.Get, $"/api/characters/{own.Id}/export", seat: seat.Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _t.Raw(_t.Player, HttpMethod.Get, $"/api/characters/{other.Id}/export", seat: seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _t.Raw(_t.Player, HttpMethod.Post, $"/api/characters/{own.Id}/export", new { }, seat.Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

@@ -1,12 +1,13 @@
 import { Fragment, useState } from 'react';
 import {
-  Activity, Bandage, BedDouble, Crosshair, Dices, HeartPulse, RotateCcw, Shield, ShieldMinus, Skull, Swords, Wrench, X,
+  Activity, Bandage, BedDouble, Crosshair, Dices, HeartPulse, Hospital, RotateCcw, Shield, ShieldMinus, Skull, Swords, Wrench, X,
 } from 'lucide-react';
 import type { CharacterDetail, CharacterRules, InjuryLocation, InjuryStatus } from '../../api/characterTypes';
 import { Button, IconButton, Modal, NumberInput, Select, Switch } from '../../components/ui/ui';
 import { INJURY_STATUS_LABEL, signed, WOUND_LABEL, QUALITY_LABEL } from './characterLabels';
 import { SheetPanel, StateTag } from './CharacterUi';
 import { healing } from './healing';
+import { hospitalOptions } from './hospital';
 import { hpBar } from '../../lib/hpBar';
 import styles from './Characters.module.css';
 import { t, tv } from '../../i18n';
@@ -24,6 +25,7 @@ export function HealthPanel({ detail, run, busy, locked }: Props) {
   const [heal, setHeal] = useState<number | null>(null);
   const [location, setLocation] = useState<InjuryLocation>('Body');
   const [bypass, setBypass] = useState(false);
+  const [melee, setMelee] = useState(false);
   const [roll, setRoll] = useState('');
   const [dialog, setDialog] = useState<'damage' | 'heal' | null>(null);
   const care = healing(h, detail.sheet.combat.stabilized);
@@ -84,10 +86,11 @@ export function HealthPanel({ detail, run, busy, locked }: Props) {
                   <option value="Head">{t('Cabeça (Aimed Shot)', 'Head (Aimed Shot)')}</option>
                 </Select>
                 <Switch checked={bypass} onChange={setBypass} label={t('Ignora armadura', 'Ignores armor')} />
+                <Switch checked={melee && !bypass} onChange={setMelee} label={t('Corpo a corpo (½ SP)', 'Melee (½ SP)')} />
               </div>
               <div className={styles.row}>
                 <Button variant="primary" icon={<Swords size={14} />} disabled={busy || !(damage != null && damage > 0)}
-                  onClick={async () => { if (await run('combat/damage', { amount: damage, location, bypassArmor: bypass })) { setDamage(null); setDialog(null); } }}>
+                  onClick={async () => { if (await run('combat/damage', { amount: damage, location, bypassArmor: bypass, halveArmor: melee && !bypass })) { setDamage(null); setDialog(null); } }}>
                   {t('Aplicar dano', 'Apply damage')}
                 </Button>
                 <Button variant="ghost" onClick={() => setDialog(null)}>{t('Cancelar', 'Cancel')}</Button>
@@ -218,6 +221,7 @@ export function WeaponsPanel({ detail, run, busy, locked }: Props) {
                       {w.destroyed && <span className={styles.tag}>{t('Destruída', 'Destroyed')}</span>}
                       {w.cyberware && <span className={`${styles.tag} ${styles.tagCyber}`} title={t('Implante que ataca: sempre à mão', 'An implant that attacks: always at hand')}>Cyberware</span>}
                       {w.hostedIn && <span className={`${styles.tag} ${styles.tagCyber}`} title={t('No braço: sempre à mão, sacar e guardar não gasta Ação (CP:R p.365)', 'In the arm: always at hand, drawing and stowing takes no Action (CP:R p.365)')}>{tv(w.hostedIn)}</span>}
+                      {w.mountedOn && <span className={styles.tag} title={t('No suporte de arma pesada do veículo: um passageiro dispara (CP:R p.164)', "On the vehicle's heavy weapon mount: a passenger fires it (CP:R p.164)")}>{tv(w.mountedOn)}</span>}
                     </div>
                     <div className={styles.source}>
                       {w.skillName}{w.autofireMultiplier ? ` · Autofire ${w.autofireMultiplier} (base ${w.autofireTotal})` : ''}
@@ -314,20 +318,75 @@ export function Attachments({ detail, weaponId, slots, run, busy }: { detail: Ch
   );
 }
 
+/** Pick the tier to pay: everything at that DV or lower is treated in one visit (CP:R p.225). */
+function TreatDialog({ options, balance, source, busy, onClose, onTreat }: {
+  options: ReturnType<typeof hospitalOptions>; balance: number; source: string; busy: boolean;
+  onClose: () => void; onTreat: (dv: number, paid: boolean) => void;
+}) {
+  // the cheapest tier that treats everything comes first
+  const full = options.find((o) => o.left.length === 0) ?? options[options.length - 1];
+  const [dv, setDv] = useState(full.dv);
+  const [paid, setPaid] = useState(true);
+  const chosen = options.find((o) => o.dv === dv) ?? full;
+  return (
+    <Modal open onClose={onClose} title={t('Tratar Critical Injuries', 'Treat Critical Injuries')}>
+      <div className={styles.panel} style={{ clipPath: 'none', border: 'none' }}>
+        <p className={styles.small}>{t(`No hospital você paga só a maior DV de Treatment da visita; tudo com DV igual ou menor sai tratado (${source}).`, `At the hospital you pay only the highest Treatment DV of the visit; everything at that DV or lower is treated (${source}).`)}</p>
+        <ul className={styles.list}>
+          {options.map((o) => (
+            <li key={o.dv} className={styles.listItem} data-tone={o.dv === dv ? 'ok' : undefined}>
+              <label className={styles.grow} style={{ cursor: 'pointer' }}>
+                <input type="radio" name="hospital-tier" checked={o.dv === dv} onChange={() => setDv(o.dv)} />{' '}
+                <strong>DV{o.dv}{o.dv >= 17 ? '+' : ''}</strong> · {o.price.toLocaleString()}eb
+                <div className={styles.small}>{t('Trata: ', 'Treats: ')}{o.treats.map((n) => tv(n)).join(', ')}</div>
+                {o.left.length > 0 && <div className={`${styles.small} ${styles.muted}`}>{t('Ficam: ', 'Left: ')}{o.left.map((n) => tv(n)).join(', ')}</div>}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <Switch checked={paid} onChange={setPaid} label={t('Pagar o hospital (desligado: um Medtech da equipe tratou, sem custo)', 'Pay the hospital (off: a crew Medtech treated it, free)')} />
+        <div className={styles.row}>
+          <Button variant="primary" icon={<Hospital size={14} />} disabled={busy || (paid && chosen.price > balance)}
+            title={paid && chosen.price > balance ? t('Saldo insuficiente', 'Not enough money') : undefined}
+            onClick={() => onTreat(chosen.dv, paid)}>
+            {paid ? t(`Pagar ${chosen.price.toLocaleString()}eb e tratar`, `Pay ${chosen.price.toLocaleString()}eb and treat`) : t('Tratar', 'Treat')}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>{t('Cancelar', 'Cancel')}</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 /** Critical Injuries from the official tables, with Quick Fix and Treatment as the rules describe them. */
 export function InjuriesPanel({ detail, rules, run, busy, locked }: Props) {
   const [location, setLocation] = useState<InjuryLocation>('Body');
   const [name, setName] = useState('');
   const [bonus, setBonus] = useState(true);
   const [showHealed, setShowHealed] = useState(false);
+  const [treating, setTreating] = useState(false);
   const table = rules.criticalInjuries.filter((i) => i.location === location);
+  const options = hospitalOptions(detail, rules);
   const injuries = detail.sheet.injuries.filter((i) => showHealed || i.status !== 'Healed');
   const def = (n: string, l: InjuryLocation) => rules.criticalInjuries.find((i) => i.name === n && i.location === l);
   const setStatus = (id: string, status: InjuryStatus) => run(`injuries/${id}`, { status });
 
   return (
     <SheetPanel title="Critical Injuries" icon={<Skull size={16} />}
-      actions={<Switch checked={showHealed} onChange={setShowHealed} label={t('Histórico', 'History')} />}>
+      actions={(
+        <>
+          {!locked && options.length > 0 && (
+            <Button icon={<Hospital size={14} />} disabled={busy} onClick={() => setTreating(true)}
+              title={t('Hospital: paga a maior DV e trata todas as lesões com DV igual ou menor (CP:R p.225)', 'Hospital: pay the highest DV and treat every injury at that DV or lower (CP:R p.225)')}>
+              {t('Tratar lesões', 'Treat injuries')}
+            </Button>
+          )}
+          <Switch checked={showHealed} onChange={setShowHealed} label={t('Histórico', 'History')} />
+        </>
+      )}>
+      {treating && <TreatDialog options={options} balance={detail.sheet.wallet.balance} source={rules.hospital?.source ?? 'CP:R p.225'} busy={busy}
+        onClose={() => setTreating(false)}
+        onTreat={async (dv, paid) => { if (await run('injuries/treat', { dv, paid }, t('Lesões tratadas.', 'Injuries treated.'))) setTreating(false); }} />}
       {injuries.length === 0 ? <p className={`${styles.small} ${styles.muted}`}>{t('Nenhuma lesão ', 'No injury ')}{showHealed ? 'registrada' : t('ativa', 'active')}.</p> : (
         <ul className={styles.list}>
           {injuries.map((i) => {

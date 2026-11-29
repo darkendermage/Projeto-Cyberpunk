@@ -121,6 +121,14 @@ export function CreationView({ detail, rules, editor }: Props) {
           <IssueList issues={errors} empty={t('Nada impede a conclusão.', 'Nothing blocks completion.')} />
         </SheetPanel>
         {others.length > 0 && <SheetPanel title={t('Avisos', 'Warnings')}><IssueList issues={others} /></SheetPanel>}
+        {detail.report.garage?.nomad && (
+          <SheetPanel title="Moto · Family Motorpool">
+            <p className={styles.small}>
+              {t(`Escolhas de Moto livres: ${detail.report.garage.picksFree} de ${detail.report.garage.motoRank}. Cada Rank dá um veículo da família ou um upgrade (CP:R p.161): escolha na aba Veículos.`,
+                `Free Moto picks: ${detail.report.garage.picksFree} of ${detail.report.garage.motoRank}. Each Rank gives a Family vehicle or an upgrade (CP:R p.161): pick them on the Vehicles tab.`)}
+            </p>
+          </SheetPanel>
+        )}
       </aside>
     </div>
   );

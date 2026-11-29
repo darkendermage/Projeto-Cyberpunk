@@ -78,7 +78,9 @@ function InstallDetails({ detail, rules, selection, run, busy, replacing, side, 
   const meatPossible = c.meatArmOptions.includes(slug) || c.meatLegOptions.includes(slug);
   const anyLimb = c.anyLimbOptions.includes(slug);
   const limbs = detail.report.cyberware.filter((l) => l.foundational && l.type === 'Cyberlimb');
-  const [meatLimb, setMeatLimb] = useState(false);
+  // without a Cyberarm (or Cyberleg) a hand/foot option goes into the meat limb by default, instead of buying the limb too
+  const leg = c.meatLegOptions.includes(slug);
+  const [meatLimb, setMeatLimb] = useState(meatPossible && !detail.report.cyberware.some((l) => l.slug === (leg ? 'cyberleg' : 'cyberarm')));
   const [host, setHost] = useState('');
   const [ack, setAck] = useState(false);
   const itemId = item?.id ?? (selection as { itemId: number }).itemId;

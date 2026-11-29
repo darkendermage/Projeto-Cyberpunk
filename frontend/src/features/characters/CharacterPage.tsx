@@ -14,15 +14,18 @@ import { LifepathView } from './LifepathView';
 import { SaveIndicator, StateTag } from './CharacterUi';
 import { SheetView } from './SheetView';
 import { useSheetEditor } from './useSheetEditor';
+import { VehiclesView } from './VehiclesView';
 import styles from './Characters.module.css';
 import { t, tv } from '../../i18n';
 
-export type CharacterTab = 'criacao' | 'ficha' | 'caminho' | 'equipamento' | 'cyberware';
+export type CharacterTab = 'criacao' | 'ficha' | 'caminho' | 'equipamento' | 'cyberware' | 'veiculos';
 
 const TABS: { tab: CharacterTab; label: string; ready: boolean }[] = [
   { tab: 'ficha', label: t('Personagem', 'Character'), ready: true },
   { tab: 'caminho', label: t('Caminho de Vida', 'Lifepath'), ready: true },
   { tab: 'equipamento', label: t('Equipamento', 'Gear'), ready: true },
+  // everyone: the Nomad Moto parts only show for Nomads (report.garage.nomad)
+  { tab: 'veiculos', label: t('Veículos', 'Vehicles'), ready: true },
   { tab: 'cyberware', label: 'Cyberware', ready: true },
 ];
 
@@ -77,7 +80,7 @@ function CharacterWorkspace({ detail, rules, tab, onTab, player }: {
   const tone = detail.status === 'Complete' ? 'ok' : detail.status === 'Creating' ? 'warn' : 'bad';
   const identity = editor.draft.identity;
 
-  // Alt+1..4 jump between Personagem, Caminho de Vida, Equipamento and Cyberware; Ctrl+S saves (see useSheetEditor).
+  // Alt+1..5 jump between Personagem, Caminho de Vida, Equipamento, Veículos and Cyberware; Ctrl+S saves (see useSheetEditor).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
@@ -118,7 +121,7 @@ function CharacterWorkspace({ detail, rules, tab, onTab, player }: {
         </div>
         <StateTag tone={tone}>{STATUS_LABEL[detail.status]}</StateTag>
 
-        <nav className={styles.tabs} aria-label={t('Seções da ficha (Alt+1 a Alt+4)', 'Sheet sections (Alt+1 to Alt+4)')}>
+        <nav className={styles.tabs} aria-label={t(`Seções da ficha (Alt+1 a Alt+${TABS.length})`, `Sheet sections (Alt+1 to Alt+${TABS.length})`)}>
           {creating && tabLink('criacao', t('Criação', 'Creation'))}
           {TABS.map((entry) => entry.ready
             ? tabLink(entry.tab, entry.label)
@@ -142,11 +145,10 @@ function CharacterWorkspace({ detail, rules, tab, onTab, player }: {
               })}><Copy size={16} /></IconButton>
             </>
           )}
-          {!player && (
-            <IconButton label={t('Exportar para arquivo', 'Export to file')} onClick={() => void editor.flush().then(() => downloadCharacter(detail.id))}>
-              <Download size={16} />
-            </IconButton>
-          )}
+          <IconButton label={player ? t('Baixar minha ficha (.json)', 'Download my sheet (.json)') : t('Exportar para arquivo', 'Export to file')}
+            onClick={() => void editor.flush().then(() => downloadCharacter(detail.id))}>
+            <Download size={16} />
+          </IconButton>
           <SaveIndicator status={editor.status} />
         </div>
       </div>
@@ -156,6 +158,7 @@ function CharacterWorkspace({ detail, rules, tab, onTab, player }: {
       {tab === 'caminho' && <LifepathView detail={detail} rules={rules} editor={editor} />}
       {tab === 'equipamento' && <EquipmentView detail={detail} rules={rules} editor={editor} />}
       {tab === 'cyberware' && <CyberwareView detail={detail} rules={rules} editor={editor} />}
+      {tab === 'veiculos' && <VehiclesView detail={detail} rules={rules} editor={editor} />}
     </div>
   );
 }

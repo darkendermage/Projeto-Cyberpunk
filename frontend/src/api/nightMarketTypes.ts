@@ -161,6 +161,8 @@ export interface MarketOptions {
   damagedPercent: number;
   scam: boolean;
   includeRelated: boolean;
+  /** Category lines also open a generic line (any item of the category). */
+  genericLines?: boolean;
   blackChromeLetter?: string | null;
 }
 
@@ -228,6 +230,8 @@ export interface OpenSlot {
   label: string;
   origin: ListingOrigin;
   goodsId?: string | null;
+  /** A whole category: stays open after each item brought from it. */
+  generic?: boolean;
 }
 
 export interface MarketSale {

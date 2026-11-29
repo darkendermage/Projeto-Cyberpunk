@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Http.Features;
 namespace CyberpunkDb.Api.Table;
 
 // "Minha ficha" through the tunnel: with a valid seat key the players' port reaches the character API for that
-// seat's character only, plus the reads the sheet screens need. No delete/duplicate/export/import/create/list.
+// seat's character only, plus the reads the sheet screens need. No delete/duplicate/import/create/list; export
+// (download of the hosted sheet) only as a read.
 public static class SeatCharacterAccess
 {
     // anything else is left to the guard
@@ -48,6 +49,7 @@ public static class SeatCharacterAccess
         if (segments.Length < 3 || !int.TryParse(segments[2], out var id) || id != own) return false;
         if (segments.Length == 3) return get || HttpMethods.IsPut(request.Method);
         var action = segments[3];
-        return !action.Equals("duplicate", StringComparison.OrdinalIgnoreCase) && !action.Equals("export", StringComparison.OrdinalIgnoreCase);
+        if (action.Equals("export", StringComparison.OrdinalIgnoreCase)) return get && segments.Length == 4;
+        return !action.Equals("duplicate", StringComparison.OrdinalIgnoreCase);
     }
 }

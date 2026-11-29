@@ -139,6 +139,36 @@ public sealed class CharactersController(CharacterService characters, EncounterS
     [HttpPost("{id:int}/cyberware/hosted-weapon")]
     public Task<CharacterDetailDto> HostWeapon(int id, HostWeaponRequest r, CancellationToken ct) => characters.HostWeaponAsync(id, r, ct);
 
+    [HttpPost("{id:int}/vehicles/add")]
+    public Task<CharacterDetailDto> AddVehicle(int id, AddVehicleRequest r, CancellationToken ct) => characters.AddVehicleAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/remove")]
+    public Task<CharacterDetailDto> RemoveVehicle(int id, RemoveVehicleRequest r, CancellationToken ct) => characters.RemoveVehicleAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/upgrade")]
+    public Task<CharacterDetailDto> AddVehicleUpgrade(int id, VehicleUpgradeRequest r, CancellationToken ct) => characters.AddVehicleUpgradeAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/upgrade/remove")]
+    public Task<CharacterDetailDto> RemoveVehicleUpgrade(int id, RemoveVehicleUpgradeRequest r, CancellationToken ct) => characters.RemoveVehicleUpgradeAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/state")]
+    public Task<CharacterDetailDto> VehicleState(int id, VehicleStateRequest r, CancellationToken ct) => characters.VehicleStateAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/damage")]
+    public Task<CharacterDetailDto> VehicleDamage(int id, VehicleDamageRequest r, CancellationToken ct) => characters.VehicleDamageAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/family-repair")]
+    public Task<CharacterDetailDto> VehicleFamilyRepair(int id, VehicleRefRequest r, CancellationToken ct) => characters.VehicleFamilyRepairAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/mount")]
+    public Task<CharacterDetailDto> VehicleMount(int id, VehicleMountRequest r, CancellationToken ct) => characters.VehicleMountAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/respec")]
+    public Task<CharacterDetailDto> VehicleRespec(int id, VersionRequest r, CancellationToken ct) => characters.VehicleRespecAsync(id, r, ct);
+
+    [HttpPost("{id:int}/vehicles/from-inventory")]
+    public Task<CharacterDetailDto> VehicleFromInventory(int id, VehicleFromInventoryRequest r, CancellationToken ct) => characters.VehicleFromInventoryAsync(id, r, ct);
+
     [HttpPost("{id:int}/cyberware/replace")]
     public Task<CharacterDetailDto> ReplaceCyberware(int id, ReplaceCyberwareRequest r, CancellationToken ct) => characters.ReplaceCyberwareAsync(id, r, ct);
 
@@ -224,6 +254,9 @@ public sealed class CharactersController(CharacterService characters, EncounterS
 
     [HttpPost("{id:int}/injuries")]
     public Task<CharacterDetailDto> AddInjury(int id, AddInjuryRequest r, CancellationToken ct) => characters.AddInjuryAsync(id, r, ct);
+
+    [HttpPost("{id:int}/injuries/treat")]
+    public Task<CharacterDetailDto> TreatInjuries(int id, TreatInjuriesRequest r, CancellationToken ct) => characters.TreatInjuriesAsync(id, r, ct);
 
     [HttpPost("{id:int}/injuries/{injuryId}")]
     public Task<CharacterDetailDto> UpdateInjury(int id, string injuryId, UpdateInjuryRequest r, CancellationToken ct) =>

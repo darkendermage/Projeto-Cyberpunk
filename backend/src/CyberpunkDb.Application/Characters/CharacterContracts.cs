@@ -62,7 +62,9 @@ public sealed record PurchaseRequest(
     bool? Install = null, bool MeatLimb = false, string? HostInstanceId = null, bool Acknowledge = false,
     bool Equip = false, ArmorSlot? Worn = null, ItemOrigin? Received = null, string? Note = null,
     // Skill Chip: the skill it was made for (CP:R p.358)
-    string? SkillKey = null);
+    string? SkillKey = null,
+    // a vehicle upgrade goes straight onto this garage vehicle
+    string? VehicleId = null);
 
 // Acknowledge confirms requirements we can only show as text.
 public sealed record InstallCyberwareRequest(
@@ -78,6 +80,31 @@ public sealed record InstallCyberwareRequest(
 public sealed record RemoveCyberwareRequest(int Version, string InstanceId, bool Keep = true);
 
 // InstanceId: the Popup Melee / Ranged Weapon; WeaponInstanceId: the inventory weapon to put in it, null takes it out
+// garage (vehicle-rules.json)
+public enum VehicleAcquisition { Moto, Buy, Crew, Gift }
+
+public sealed record AddVehicleRequest(int Version, int ItemId, VehicleAcquisition Mode, string? Nickname = null);
+
+public sealed record RemoveVehicleRequest(int Version, string VehicleId);
+
+public sealed record VehicleRefRequest(int Version, string VehicleId);
+
+public sealed record VehicleUpgradeRequest(int Version, string VehicleId, int ItemId, Vehicles.UpgradeMode Mode, int? FreeWeaponItemId = null);
+
+public sealed record RemoveVehicleUpgradeRequest(int Version, string VehicleId, string UpgradeId);
+
+// null = unchanged; "" clears the nickname/notes
+// images: a media id from POST api/table/media, "" removes it
+public sealed record VehicleStateRequest(int Version, string VehicleId, bool? Out = null, string? Nickname = null, string? Notes = null,
+    bool? Damaged = null, bool? Maintained = null, string? ImageMediaId = null, string? TokenMediaId = null);
+
+// Amount > 0 = damage past SP, < 0 = repair
+public sealed record VehicleDamageRequest(int Version, string VehicleId, int Amount, bool Glass = false);
+
+public sealed record VehicleMountRequest(int Version, string VehicleId, int Index, string? WeaponInstanceId);
+
+public sealed record VehicleFromInventoryRequest(int Version, string InstanceId);
+
 public sealed record HostWeaponRequest(int Version, string InstanceId, string? WeaponInstanceId);
 
 public sealed record ReplaceCyberwareRequest(
@@ -142,6 +169,9 @@ public sealed record AddInjuryRequest(
     int Version, InjuryLocation Location, string Name, string? Detail = null, bool ApplyBonusDamage = true);
 
 public sealed record UpdateInjuryRequest(int Version, InjuryStatus Status, string? Note = null);
+
+// Dv: the tier paid (CP:R p.225); Paid false = a Medtech of the crew did it, nothing is charged
+public sealed record TreatInjuriesRequest(int Version, int Dv, bool Paid = true, string? Note = null);
 
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 public enum FireMode { Single, Autofire, Suppressive }
@@ -208,7 +238,13 @@ public sealed record CharacterRulesDto(
     CyberwareRulesDto Cyberware,
     // forms and Special Moves (martial-arts-rules.json)
     IReadOnlyList<Rules.MartialArtFormDto> MartialArts,
-    IReadOnlyList<Rules.SpecialMoveDto> SharedMoves);
+    IReadOnlyList<Rules.SpecialMoveDto> SharedMoves,
+    // garage (vehicle-rules.json)
+    Vehicles.VehicleRulesDto? Vehicles = null,
+    // treating Critical Injuries at the hospital (CP:R p.225)
+    HospitalRulesDto? Hospital = null);
+
+public sealed record HospitalRulesDto(IReadOnlyList<Rules.HospitalTier> Tiers, string Source);
 
 public sealed record CreationMethodDto(
     CreationMethod Method, string Label, string Summary, string Source,
@@ -242,7 +278,8 @@ public sealed record LifepathRelationsDto(
     IReadOnlyList<string> EnemyResources, IReadOnlyList<string> EnemyRevenge, IReadOnlyList<string> LoveOutcome, string Source);
 
 public sealed record CriticalInjuryDto(
-    InjuryLocation Location, int Roll, string Name, string Effect, string? QuickFix, string Treatment, bool DeathSave, bool QuickFixHeals);
+    InjuryLocation Location, int Roll, string Name, string Effect, string? QuickFix, string Treatment, bool DeathSave, bool QuickFixHeals,
+    int TreatmentDv = 17);
 
 public sealed record NamedValueDto(string Id, string Label, int Value);
 

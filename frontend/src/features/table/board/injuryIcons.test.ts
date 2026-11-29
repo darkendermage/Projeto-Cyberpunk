@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcPositions, injuryIcon } from './injuryIcons';
+import { arcPositions, groupInjuries, injuryIcon } from './injuryIcons';
 
 // Every Critical Injury of the body and head tables (CP:R p.187-188, character-rules.json).
 const TABLE = [
@@ -36,5 +36,14 @@ describe('arcPositions', () => {
     const points = arcPositions(3, 10);
     expect(Math.sign(points[1].x)).toBe(-Math.sign(points[2].x));
     expect(arcPositions(12, 10)).toHaveLength(8);
+  });
+});
+
+describe('groupInjuries', () => {
+  it('shows a repeated injury once with its count, in the order taken', () => {
+    expect(groupInjuries(['Broken Ribs', 'Broken Arm', 'Broken Ribs'])).toEqual([
+      { name: 'Broken Ribs', icon: 'torso', count: 2 },
+      { name: 'Broken Arm', icon: 'arm', count: 1 },
+    ]);
   });
 });

@@ -65,6 +65,8 @@ public sealed record MarketOptions
     // damaged goods sold at full price, condition hidden (IR5 p.5)
     public bool Scam { get; init; }
     public bool IncludeRelated { get; init; }
+    // a category line also opens a generic line: any item of that category can be brought (complementary)
+    public bool GenericLines { get; init; } = true;
     // for markets outside the six (BC p.7)
     public string? BlackChromeLetter { get; init; }
 }
@@ -100,7 +102,8 @@ public sealed record MarketListing
 }
 
 // "GM's choice" row (or Midnight Market) still waiting for the GM
-public sealed record OpenSlot(int Id, string Stall, string Label, ItemQuery Query, ListingOrigin Origin, string? GoodsId);
+// Generic: a whole category ("External Cyberware of 500eb or less"); stays open after each item brought from it
+public sealed record OpenSlot(int Id, string Stall, string Label, ItemQuery Query, ListingOrigin Origin, string? GoodsId, bool Generic = false);
 
 public sealed record MarketSale
 {

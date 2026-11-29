@@ -9,8 +9,10 @@ using CyberpunkDb.Application.Localization;
 
 namespace CyberpunkDb.Application.Characters.Operations;
 
-public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperations cyberware)
+public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperations cyberware, VehicleOperations? vehicles = null)
 {
+    private readonly VehicleOperations _vehicles = vehicles ?? new VehicleOperations(rules, new CharacterCalculator(rules));
+
     // purchases
 
     // Nothing gets equipped/installed unless asked. Cyberware installs on purchase during creation (default there)
@@ -29,6 +31,13 @@ public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperat
         }
         else if (item.Price is null) throw CharacterChange.Refuse("itemId", L.T($"{item.Name} não tem preço de catálogo.", $"{item.Name} has no catalog price."));
         if (request.Quantity < 1 || request.Quantity > 999) throw CharacterChange.Refuse("quantity", L.T("Quantidade inválida.", "Invalid quantity."));
+
+        // vehicles go to the garage; an upgrade with a vehicle goes onto it
+        if (item.Vehicle is not null)
+            return _vehicles.Add(sheet, new AddVehicleRequest(request.Version, item.Id, received is null ? VehicleAcquisition.Buy : VehicleAcquisition.Gift), change);
+        if (item.VehicleUpgrade is not null && request.VehicleId is { } vehicleId)
+            return _vehicles.AddUpgrade(sheet, new VehicleUpgradeRequest(request.Version, vehicleId, item.Id,
+                received is null ? Vehicles.UpgradeMode.Buy : Vehicles.UpgradeMode.Gift), change);
 
         var creating = !sheet.Creation.Finalized;
         var install = item.Cyber is not null && item.Ammo is null && (request.Install ?? creating);

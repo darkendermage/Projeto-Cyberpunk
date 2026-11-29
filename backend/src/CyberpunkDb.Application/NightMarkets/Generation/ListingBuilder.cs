@@ -68,9 +68,9 @@ internal sealed class ListingBuilder(NightMarketRuleBook rules, MarketCatalog ca
             Origin = origin, Group = group, GoodsId = goodsId, Source = source, Note = note,
         });
 
-    public OpenSlot Slot(MarketStall stall, string label, ItemQuery query, ListingOrigin origin, string? goodsId)
+    public OpenSlot Slot(MarketStall stall, string label, ItemQuery query, ListingOrigin origin, string? goodsId, bool generic = false)
     {
-        var slot = new OpenSlot(NextId++, stall.Code, label, query, origin, goodsId);
+        var slot = new OpenSlot(NextId++, stall.Code, label, query, origin, goodsId, generic);
         slots.Add(slot);
         return slot;
     }

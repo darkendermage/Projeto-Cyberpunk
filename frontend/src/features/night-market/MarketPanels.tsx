@@ -54,11 +54,14 @@ export function SlotsPanel({ market, onFill }: { market: NightMarketDetail; onFi
   if (market.openSlots.length === 0) return null;
   return (
     <Collapsible title={t('Escolhas do Mestre', 'GM\'s choices')} active={market.openSlots.length} defaultOpen>
-      <p className={styles.muted}>{t('Linhas "à escolha do Mestre" e itens do Midnight Market ainda sem item.', '"GM\'s choice" lines and Midnight Market items with no item yet.')}</p>
+      <p className={styles.muted}>{t('Linhas "à escolha do Mestre", itens do Midnight Market ainda sem item e linhas genéricas (a categoria inteira, fica aberta para trazer quantos itens quiser).', '"GM\'s choice" lines, Midnight Market items with no item yet and generic lines (the whole category, stays open for as many items as you like).')}</p>
       {market.openSlots.map((slot) => (
         <div key={slot.id} className={styles.slot}>
-          <span><b>{tv(slot.label)}</b> <span className={styles.source}>booth {slot.stall} · {ORIGIN_LABEL[slot.origin]}</span></span>
-          <Button onClick={() => onFill(slot)}>{t('Escolher item', 'Pick item')}</Button>
+          <span>
+            <b>{tv(slot.label)}</b> <span className={styles.source}>booth {slot.stall} · {ORIGIN_LABEL[slot.origin]}</span>
+            {slot.generic && <span className={styles.source}> · {t('genérico: qualquer item da categoria', 'generic: any item of the category')}</span>}
+          </span>
+          <Button onClick={() => onFill(slot)}>{slot.generic ? t('Trazer item', 'Bring item') : t('Escolher item', 'Pick item')}</Button>
         </div>
       ))}
     </Collapsible>
