@@ -1,0 +1,2 @@
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 0; font-size: 12px; }
+.time { font-family: var(--font-mono, monospace); color: var(--cyan); margin-right: 4px; }

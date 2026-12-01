@@ -6,7 +6,8 @@ import {
 import { problemMessage, useCharacterCommand, useCharacterEvents } from '../../api/characters';
 import type { CharacterDetail, CharacterRules, GarageReport, UpgradeChoice, VehicleAcquisition, VehicleChoice, VehicleLine } from '../../api/characterTypes';
 import { useItemDetail } from '../../api/hooks';
-import { tableApi } from '../../api/table';
+import { seatContext } from '../../api/client';
+import { playerApi, tableApi } from '../../api/table';
 import { ItemArt } from '../../components/art/ItemArt';
 import { Button, IconButton, Modal, NumberInput, Select, Switch } from '../../components/ui/ui';
 import { formatEb } from '../../lib/format';
@@ -62,7 +63,9 @@ export function VehiclesView({ detail, rules, editor }: Props) {
     if (!selected) return;
     try {
       const prepared = await prepareImage(file, PORTRAIT_LIMITS);
-      const media = await tableApi.upload(prepared.file);
+      // on a player's screen the GM upload route is closed: the seat sends it through its own one
+      const seat = seatContext();
+      const media = seat ? await playerApi(seat).uploadMedia(prepared.file) : await tableApi.upload(prepared.file);
       await run('vehicles/state', { vehicleId: selected.id, [field]: media.id },
         field === 'imageMediaId' ? t('Imagem do veículo salva.', 'Vehicle picture saved.') : t('Token do veículo salvo.', 'Vehicle token saved.'));
     } catch (error) {

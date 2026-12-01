@@ -416,5 +416,58 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         };
     }
 
+    // Lawman Backup (CP:R p.158-159): the Combat Number is used to attack and defend; REF stays under 8 (no bullet dodging)
+    public CombatSnapshot Backup(BackupTier tier, NpcCatalog catalog, int initiativeRef)
+    {
+        var skills = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["evasion"] = tier.CombatNumber, [Brawling] = tier.CombatNumber, ["melee-weapon"] = tier.CombatNumber };
+        var weapons = CatalogWeapons(tier.Weapons, catalog, skills, tier.CombatNumber);
+        return new CombatSnapshot
+        {
+            Source = L.T($"reforço do Lawman: {tier.Name}", $"Lawman Backup: {tier.Name}"),
+            MaxHp = tier.Hp, Body = tier.MoveBody,
+            Stats = new(StringComparer.OrdinalIgnoreCase) { ["REF"] = initiativeRef, ["DEX"] = initiativeRef, ["BODY"] = tier.MoveBody, ["WILL"] = tier.MoveBody, ["MOVE"] = tier.MoveBody },
+            Skills = skills, MaxSpBody = tier.Sp, MaxSpHead = tier.Sp, Weapons = weapons,
+        };
+    }
+
+    // an Exec's Team Member: STATs + company skills, Light Armorjack (and Subdermal) SP, the package's weapons (CP:R p.154-157)
+    public CombatSnapshot TeamMember(Characters.Roles.TeamMember m, TeamJob job, NpcCatalog catalog, string source)
+    {
+        var byName = npcRules.Skills.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
+        var skills = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, level) in m.Skills)
+            if (byName.TryGetValue(name.Split(" (")[0], out var def) && !def.Specialized)
+                skills[def.Id] = m.Stats.GetValueOrDefault(def.Stat) + level;
+        foreach (var def in npcRules.Skills.Where(d => !d.Specialized && !skills.ContainsKey(d.Id)))
+            if (def.Id is "evasion" or Brawling) skills[def.Id] = m.Stats.GetValueOrDefault(def.Stat);
+        var body = m.Stats.GetValueOrDefault("BODY");
+        return new CombatSnapshot
+        {
+            Source = source,
+            MaxHp = calculator.HitPoints(body, m.Stats.GetValueOrDefault("WILL")), Body = body,
+            Stats = new Dictionary<string, int>(m.Stats, StringComparer.OrdinalIgnoreCase),
+            Skills = skills, MaxSpBody = job.Sp, MaxSpHead = job.Sp,
+            Weapons = CatalogWeapons(job.Weapons, catalog, skills, null),
+        };
+    }
+
+    // catalog weapons by slug; skills missing from the snapshot get the fallback base (Backup's Combat Number)
+    private List<CombatWeapon> CatalogWeapons(IEnumerable<string> slugs, NpcCatalog catalog, Dictionary<string, int> skills, int? fallback)
+    {
+        var list = new List<CombatWeapon>();
+        foreach (var (slug, i) in slugs.Select((x, i) => (x, i)))
+        {
+            if (catalog.Find(slug) is not { Weapon: { } w } item) continue;
+            var skill = npcRules.SkillIdFor(w.Skill) ?? "handgun";
+            if (fallback is { } f) skills.TryAdd(skill, f);
+            list.Add(new CombatWeapon
+            {
+                Key = $"w{i}", Name = item.Name, Class = w.Class, Skill = skill, Damage = w.Damage ?? "1d6", Rof = w.Rof ?? 1,
+                Magazine = w.Magazine, AutofireMultiplier = w.AutofireMultiplier, Melee = w.Skill == WeaponSkill.MeleeWeapon, Slug = slug, MinBody = w.MinBody,
+            });
+        }
+        return list;
+    }
+
     private static string EnumName(WeaponClass c) => Common.EnumLabels.Label(c);
 }

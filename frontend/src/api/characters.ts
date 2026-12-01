@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_BASE, ApiError, request, seatContext } from './client';
 import type {
   CharacterDetail, CharacterEvent, CharacterEventKind, CharacterRules, CharacterSheet, CharacterSummary,
-  CharacterMatch, CreateCharacterRequest, ImportMode, InstallPreview, InstallRequestBody, StorePage,
+  CharacterMatch, CreateCharacterRequest, ImportMode, InstallPreview, InstallRequestBody, StorePage, HustleResponse,
+  GameClock, RoleActionResponse,
 } from './characterTypes';
 import { locale, t } from '../i18n';
 
@@ -41,6 +42,16 @@ export const characterApi = {
     request<CharacterDetail>(`/characters/${id}`, { method: 'PUT', body: json({ version, sheet, manualReason }) }),
   /** Every rule command: POST /characters/{id}/{path} with the version the client last saw. */
   command: (id: number, path: string, body: Record<string, unknown>) => post<CharacterDetail>(`/characters/${id}/${path}`, body),
+  /** A Role Ability action (role/rockerboy/fans, role/exec/hire...) or rest; the version is filled from the cache by the caller. */
+  role: (id: number, path: string, body: Record<string, unknown>) => post<RoleActionResponse>(`/characters/${id}/${path}`, body),
+  /** Campaign clock (also readable with a seat key). */
+  clock: () => request<GameClock>('/characters/clock'),
+  doseTargets: (id: number) => request<{ id: number; name: string }[]>(`/characters/${id}/role/medtech/targets`),
+  organizeMarket: (id: number, body: { version: number; midnight: boolean; name?: string | null }) =>
+    post<{ id: number; name: string }>(`/characters/${id}/role/fixer/night-market`, body),
+  /** A week of Hustle: roll null = the server rolls. toTable: the table popup also posts it in the chat. */
+  hustle: (id: number, body: { version: number; role: string | null; roll: number | null; toTable: boolean }) =>
+    post<HustleResponse>(`/characters/${id}/hustle`, body),
   previewInstall: (id: number, body: InstallRequestBody, signal?: AbortSignal) =>
     request<InstallPreview>(`/characters/${id}/cyberware/preview`, { method: 'POST', body: json({ version: 0, ...body }), signal }),
   // Images load without headers: on a player's screen the seat key goes in the query string.
@@ -73,6 +84,10 @@ export const characterKeys = {
 
 export const useCharacterRules = () =>
   useQuery({ queryKey: characterKeys.rules, queryFn: ({ signal }) => characterApi.rules(signal), staleTime: Infinity });
+
+/** The campaign clock: effects and cooldowns count on it. The table's hub refreshes it when it moves. */
+export const gameClockKey = ['game-clock'] as const;
+export const useGameClock = () => useQuery({ queryKey: gameClockKey, queryFn: characterApi.clock, refetchInterval: 60_000 });
 
 export const useCharacters = (enabled = true) => useQuery({ queryKey: characterKeys.list, queryFn: characterApi.list, enabled });
 

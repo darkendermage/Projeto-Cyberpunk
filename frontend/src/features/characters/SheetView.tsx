@@ -9,6 +9,9 @@ import {
   filterSkills, formatDate, groupSkills, signed, SKILL_FILTERS, skillLabel, STAT_LABEL, type SkillFilter,
 } from './characterLabels';
 import { BalanceButtons } from './BalanceDialog';
+import { HustleButton } from './HustleDialog';
+import { EffectsPanel } from './roles/EffectsPanel';
+import { RoleAbilityPanels } from './roles/RoleAbilityPanels';
 import { HumanityButton } from './HumanityDialog';
 import { CyberEffectsPanel, Portrait, RoleAbilityButton, SheetPanel, StateTag } from './CharacterUi';
 import { ArmorPanel, HealthPanel, InjuriesPanel, type Run, WeaponsPanel } from './CombatPanels';
@@ -58,6 +61,8 @@ export function SheetView({ detail, rules, editor }: Props) {
         <ArmorPanel {...props} />
         <WeaponsPanel {...props} />
         <InjuriesPanel {...props} />
+        <EffectsPanel detail={detail} />
+        <RoleAbilityPanels detail={detail} rules={rules} />
         <HistoryPanel id={detail.id} run={run} busy={command.isPending} />
       </div>
     </div>
@@ -174,6 +179,7 @@ function WalletBlock({ detail, rules, run, busy }: { detail: CharacterDetail; ru
         </span>
         <strong className={styles.walletValue}>{formatEb(detail.sheet.wallet.balance)} <span className={styles.muted}>eb</span></strong>
         {line(money, ' eb')}
+        <HustleButton detail={detail} rules={rules} busy={busy} />
       </div>
       <div className={styles.walletItem}>
         <span className={styles.rowBetween}>
@@ -392,7 +398,7 @@ function ModifiersEditor({ detail, editor }: { detail: CharacterDetail; editor: 
 
 // history
 
-const KIND_LABEL: Record<string, string> = { Ledger: t('Dinheiro', 'Money'), Humanity: t('Humanidade', 'Humanity'), Combat: t('Combate', 'Combat'), Injury: t('Lesão', 'Injury'), Progression: t('Progressão', 'Progression'), Edit: t('Edição', 'Edit') };
+const KIND_LABEL: Record<string, string> = { Ledger: t('Dinheiro', 'Money'), Humanity: t('Humanidade', 'Humanity'), Combat: t('Combate', 'Combat'), Injury: t('Lesão', 'Injury'), Progression: t('Progressão', 'Progression'), Edit: t('Edição', 'Edit'), Role: t('Habilidade de Role', 'Role Ability') };
 
 /** The character's history; IP spends on skills and Role Ranks can be undone, latest step first. */
 function HistoryPanel({ id, run, busy }: { id: number; run: Run; busy: boolean }) {

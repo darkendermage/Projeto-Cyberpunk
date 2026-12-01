@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr';
 import type { EncounterDetail } from '../../api/encounterTypes';
+import type { GameClock } from '../../api/characterTypes';
 import type { Ping, PlayerEncounter, SceneView, TableMessage, TableMusic, TokenDrag } from '../../api/tableTypes';
 import { t } from '../../i18n';
 
@@ -30,6 +31,10 @@ export interface HubHandlers {
   music?: (music: TableMusic | null) => void;
   /** A new session started: the chat starts over. */
   chatReset?: () => void;
+  /** The table's Night Market opened, closed or sold something. */
+  market?: () => void;
+  /** The campaign clock moved. */
+  clock?: (clock: GameClock) => void;
   /** Someone is moving, resizing or turning an image. */
   imageDrag?: (drag: { sceneId: number; imageId: string; x: number; y: number; width: number; height: number; rotation: number }) => void;
   /** After a reconnection: whatever was missed must be fetched again. */
@@ -72,6 +77,8 @@ export function useTableHub(seat: string | null, handlers: HubHandlers, enabled 
     on('party', 'party');
     on('music', 'music');
     on('chatReset', 'chatReset');
+    on('market', 'market');
+    on('clock', 'clock');
     on('imageDrag', 'imageDrag');
     // A connection closed by this effect's cleanup (StrictMode, a new seat) must not touch the next one's status.
     let disposed = false;

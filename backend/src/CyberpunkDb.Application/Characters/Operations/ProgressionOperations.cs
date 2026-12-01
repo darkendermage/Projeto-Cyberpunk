@@ -89,6 +89,8 @@ public sealed partial class ProgressionOperations(CharacterRuleBook rules)
             if (value < 0) throw CharacterChange.Refuse("split", L.T("Os pontos não podem ser negativos.", "Points can't be negative."));
             if (rule.PerKeyMax == "rank" && value > rank)
                 throw CharacterChange.Refuse("split", L.T($"{key} vai até o Rank ({rank}) ({rule.Source}).", $"{key} goes up to the Rank ({rank}) ({rule.Source})."));
+            if (rule.KeyMax.TryGetValue(key, out var cap) && value > cap)
+                throw CharacterChange.Refuse("split", L.T($"{key} vai até {cap} ({rule.Source}).", $"{key} goes up to {cap} ({rule.Source})."));
             var allowed = rule.Allowed.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value;
             if (allowed is not null && !allowed.Contains(value))
                 throw CharacterChange.Refuse("split", L.T($"{key} aceita só {string.Join(" ou ", allowed)} ({rule.Source}).", $"{key} only takes {string.Join(" or ", allowed)} ({rule.Source})."));

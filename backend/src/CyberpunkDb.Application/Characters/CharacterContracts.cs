@@ -64,7 +64,9 @@ public sealed record PurchaseRequest(
     // Skill Chip: the skill it was made for (CP:R p.358)
     string? SkillKey = null,
     // a vehicle upgrade goes straight onto this garage vehicle
-    string? VehicleId = null);
+    string? VehicleId = null,
+    // a table Night Market sale: the market's price instead of the catalog's
+    int? UnitPrice = null);
 
 // Acknowledge confirms requirements we can only show as text.
 public sealed record InstallCyberwareRequest(
@@ -242,7 +244,21 @@ public sealed record CharacterRulesDto(
     // garage (vehicle-rules.json)
     Vehicles.VehicleRulesDto? Vehicles = null,
     // treating Critical Injuries at the hospital (CP:R p.225)
-    HospitalRulesDto? Hospital = null);
+    HospitalRulesDto? Hospital = null,
+    // a week of side work by Role (CP:R p.381-385)
+    HustleRulesDto? Hustle = null,
+    // Role Abilities with mechanics and the campaign clock (CP:R p.126, 144-162)
+    Rules.RoleAbilityRules? RoleAbilities = null);
+
+public sealed record HustleRulesDto(int Days, int Die, IReadOnlyList<Rules.HustleBand> Bands, string? Note, IReadOnlyList<Rules.HustleTable> Roles, string Source);
+
+// Role: which of the character's Roles works (multiclass), the current one by default. Roll: a die rolled at the table.
+// ToTable: the table's sheet popup also posts the result in the table chat.
+public sealed record HustleRequest(int Version, string? Role = null, int? Roll = null, bool ToTable = false);
+
+public sealed record HustleResultDto(string Role, int Rank, int Roll, string Text, int Pay, string Source);
+
+public sealed record HustleResponse(CharacterDetailDto Character, HustleResultDto Result);
 
 public sealed record HospitalRulesDto(IReadOnlyList<Rules.HospitalTier> Tiers, string Source);
 

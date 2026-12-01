@@ -28,6 +28,12 @@ public interface ITableNotifier
     Task MusicAsync(TableMusic? music, CancellationToken ct);
 
     Task ChatResetAsync(CancellationToken ct);
+
+    // the shared Night Market opened, closed or sold something
+    Task MarketAsync(CancellationToken ct);
+
+    // the campaign clock moved
+    Task ClockAsync(GameClockDto clock, CancellationToken ct);
 }
 
 // for hosts without live screens, and tests
@@ -42,4 +48,6 @@ public sealed class NullTableNotifier : ITableNotifier
     public Task PartyAsync(int? characterId, CancellationToken ct) => Task.CompletedTask;
     public Task MusicAsync(TableMusic? music, CancellationToken ct) => Task.CompletedTask;
     public Task ChatResetAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task MarketAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task ClockAsync(GameClockDto clock, CancellationToken ct) => Task.CompletedTask;
 }

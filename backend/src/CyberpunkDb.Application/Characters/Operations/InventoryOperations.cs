@@ -29,7 +29,7 @@ public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperat
             if (!sheet.Creation.Finalized)
                 throw CharacterChange.Refuse("received", L.T("Itens sem custo só entram depois da criação: na criação o equipamento sai do orçamento.", "Free items only come in after creation: during creation gear comes out of the budget."));
         }
-        else if (item.Price is null) throw CharacterChange.Refuse("itemId", L.T($"{item.Name} não tem preço de catálogo.", $"{item.Name} has no catalog price."));
+        else if (item.Price is null && request.UnitPrice is null) throw CharacterChange.Refuse("itemId", L.T($"{item.Name} não tem preço de catálogo.", $"{item.Name} has no catalog price."));
         if (request.Quantity < 1 || request.Quantity > 999) throw CharacterChange.Refuse("quantity", L.T("Quantidade inválida.", "Invalid quantity."));
 
         // vehicles go to the garage; an upgrade with a vehicle goes onto it
@@ -67,7 +67,7 @@ public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperat
         var chip = SkillChips.Resolve(rules, item, request.SkillKey, required: true);
         var what = (request.Quantity > 1 ? $"{item.Name} x{request.Quantity}" : item.Name) + (chip is null ? "" : $" ({chip.Label})");
         var origin = received ?? ItemOrigin.Purchase;
-        var cost = received is null ? (chip?.Price ?? item.Price!.Value) * request.Quantity : 0;
+        var cost = received is null ? (request.UnitPrice ?? chip?.Price ?? item.Price!.Value) * request.Quantity : 0;
         if (received is null) sheet = Payments.Charge(rules, sheet, pool, cost, what, change);
         else
             change.Log(CharacterEventKind.Ledger, "receive", L.T($"{OriginLabel(origin)}: {what}, sem custo", $"{OriginLabel(origin)}: {what}, free") +
@@ -102,7 +102,7 @@ public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperat
                 Origin = origin,
                 PaidFrom = pool,
                 PricePaid = cost,
-                Notes = received is not null && request.Note?.Trim() is { Length: > 0 } note ? note : null,
+                Notes = (received is not null || request.UnitPrice is not null) && request.Note?.Trim() is { Length: > 0 } note ? note : null,
                 SkillKey = chip?.Key,
             });
             // the piece itself is free, but not its Humanity Loss or the foundation it needs

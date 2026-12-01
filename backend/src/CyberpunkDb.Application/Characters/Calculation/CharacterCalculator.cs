@@ -33,6 +33,9 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
         if (health.WoundState == WoundState.Seriously && health.WoundActionPenalty != 0
             && effects.FirstOrDefault(a => a.Effect.Kind == "ignoreSeriously") is { } painEditor)
             actionParts.Add(new ValuePart(L.T($"{painEditor.Label} (ignora {WoundLabel(health.WoundState)})", $"{painEditor.Label} (ignores {WoundLabel(health.WoundState)})"), -health.WoundActionPenalty));
+        // Stim (Medicine, CP:R p.150): Seriously Wounded penalties ignored for an hour
+        else if (health.WoundState == WoundState.Seriously && health.WoundActionPenalty != 0 && sheet.Effects.FirstOrDefault(e => e.Kind == "stim") is { } stim)
+            actionParts.Add(new ValuePart(L.T($"{stim.Label} (ignora {WoundLabel(health.WoundState)})", $"{stim.Label} (ignores {WoundLabel(health.WoundState)})"), -health.WoundActionPenalty));
         foreach (var i in injuries.Where(i => i.Definition?.ActionPenalty is not null))
             actionParts.Add(new ValuePart(i.Record.Name, i.Definition!.ActionPenalty!.Value));
         foreach (var m in sheet.Modifiers.Where(m => m.Active && m.Target == ModifierTarget.AllActions))
@@ -469,6 +472,9 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
         var roleBonuses = RoleSkillBonuses(sheet);
         // installed Skill Chips (CP:R p.358): their skill counts as trained at the chip's level
         var chipLevel = rules.Document.Cyberware.SkillChip.Value?.Level ?? 3;
+        // Grease (Operator, CP:R p.160-161): a language of each new culture at level 4
+        var grease = Roles.RoleState.Get<Roles.FixerData>(sheet, Roles.RoleState.Fixer).Languages
+            .Select(l => SkillKey.Normalize(SkillKey.Make("language", l))).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var chips = sheet.Cyberware.Where(c => c.SkillKey is not null).Select(c => SkillKey.Normalize(c.SkillKey!))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -479,6 +485,7 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
                 ? sheet.Skills.Keys.Where(k => SkillKey.Parse(k).Id.Equals(def.Id, StringComparison.OrdinalIgnoreCase))
                     .Concat(basic.Where(k => SkillKey.Parse(k).Id.Equals(def.Id, StringComparison.OrdinalIgnoreCase)))
                     .Concat(chips.Where(k => SkillKey.Parse(k).Id.Equals(def.Id, StringComparison.OrdinalIgnoreCase)))
+                    .Concat(grease.Where(k => SkillKey.Parse(k).Id.Equals(def.Id, StringComparison.OrdinalIgnoreCase)))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
                     .ToList()
@@ -499,6 +506,7 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
                 modifierParts.AddRange(forSkill.Where(a => a.Effect.Condition is null).Select(a => new ValuePart(a.Label, a.Bonus)));
                 // Moto, Field Expertise, Threat Detection
                 if (roleBonuses.TryGetValue(def.Id, out var fromRoles)) modifierParts.AddRange(fromRoles);
+                if (grease.Contains(key) && level < 4) modifierParts.Add(new ValuePart("Grease (Operator)", 4 - level));
                 if (chips.Contains(key) && level < chipLevel) modifierParts.Add(new ValuePart($"Skill Chip ({L.T("nível", "level")} {chipLevel})", chipLevel - level));
                 var situational = forSkill.Where(a => a.Effect.Condition is not null)
                     .Select(a => $"{(a.Bonus >= 0 ? "+" : "")}{a.Bonus} {a.Effect.Condition} ({a.Label})").ToList();
@@ -511,6 +519,20 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
                     level < rules.Document.Progression.MaxRank.Value ? rules.SkillImprovementCost(def, level + 1) : null,
                     modifierParts, situational,
                     forSkill.Where(a => a.Effect.Condition is not null).Select(a => new ValuePart($"{a.Label}: {L.D(a.Effect.Condition!)}", a.Bonus)).ToList()));
+            }
+        }
+        // Medicine (CP:R p.149-150): Surgery = 2 per point, Medical Tech = Pharmaceuticals + Cryosystem, Medtech only
+        if (sheet.Roles.FirstOrDefault(r => r.Role.Equals("Medtech", StringComparison.OrdinalIgnoreCase)) is { } med)
+        {
+            var tech = effectiveStats.GetValueOrDefault("TECH");
+            var surgery = Math.Min(10, med.Split.GetValueOrDefault("surgery") * rules.Document.RoleAbilities.Medtech.SurgeryPerPoint);
+            var medTech = Math.Min(10, med.Split.GetValueOrDefault("pharmaceuticals") + med.Split.GetValueOrDefault("cryosystem"));
+            foreach (var (id, name, level) in new[] { ("surgery", "Surgery", surgery), ("medical-tech", "Medical Tech", medTech) })
+            {
+                if (level <= 0) continue;
+                var baseValue = tech + level;
+                lines.Add(new CharacterSkillLine(id, id, name, name, null, "TECH", "Technique", level, tech, 0, baseValue, actionPenalty,
+                    baseValue + actionPenalty, false, false, false, true, 149, null, [], []));
             }
         }
         return lines;

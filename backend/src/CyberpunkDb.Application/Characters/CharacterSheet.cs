@@ -31,6 +31,10 @@ public sealed record CharacterSheet
     public ProgressState Progress { get; init; } = new();
     // Per-Role module data, kept as raw JSON so new modules don't break saved sheets.
     public Dictionary<string, System.Text.Json.JsonElement> RoleData { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    // effects with a duration on the campaign clock (Stim, Antibiotic...), dropped when the clock passes ExpiresAt
+    public List<Roles.TimedEffect> Effects { get; init; } = [];
+    // "once a day" uses: key -> campaign second when it's available again
+    public Dictionary<string, long> Cooldowns { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public string? Notes { get; init; }
 
     [JsonIgnore]
@@ -69,6 +73,8 @@ public sealed record CharacterSheet
         Wallet = Wallet ?? new(),
         Progress = Progress ?? new(),
         RoleData = new Dictionary<string, System.Text.Json.JsonElement>(RoleData ?? [], StringComparer.OrdinalIgnoreCase),
+        Effects = Effects ?? [],
+        Cooldowns = new Dictionary<string, long>(Cooldowns ?? [], StringComparer.OrdinalIgnoreCase),
     };
 }
 

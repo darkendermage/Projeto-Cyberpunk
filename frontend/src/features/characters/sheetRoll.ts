@@ -4,7 +4,13 @@ import { createContext, useContext } from 'react';
 export interface SheetRoll {
   /** luck: LUCK points spent before rolling; the server adds +1 each (CP:R p.130). reroll: 1 more LUCK reserved for a free reroll. */
   rollSkill: (label: string, total: number, luck?: number, reroll?: boolean) => Promise<void>;
+  /** Lawman Backup from the player's popup, on their own Turn (CP:R p.158). */
+  backup?: () => Promise<void>;
 }
+
+/** Who looks at the sheet: on a player's screen the GM-only tools (rumor checks, team to combat) stay hidden. */
+export const SheetViewerContext = createContext<{ player: boolean }>({ player: false });
+export const useSheetViewer = () => useContext(SheetViewerContext);
 
 export const SheetRollContext = createContext<SheetRoll | null>(null);
 

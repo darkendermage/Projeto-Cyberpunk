@@ -10,7 +10,7 @@ namespace CyberpunkDb.Tests.Unit.Characters;
 
 public class LifepathAndEconomyTests
 {
-    private static readonly EconomyOperations Economy = new(Calculator);
+    private static readonly EconomyOperations Economy = new(Calculator, Rules, new RandomDiceRoller());
     private static readonly DateTime Now = new(2045, 3, 10, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateOnly Today = DateOnly.FromDateTime(Now);
 

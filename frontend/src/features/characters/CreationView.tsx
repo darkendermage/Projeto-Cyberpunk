@@ -21,9 +21,9 @@ import { lang, skillName, t, tv } from '../../i18n';
 // Lifepath comes right after the Role, before STATs, as in the book (CP:R p.43).
 const STEPS = [t('Identidade', 'Identity'), t('Caminho de Vida', 'Lifepath'), 'STATs', t('Perícias', 'Skills'), t('Equipamento', 'Gear'), t('Resumo', 'Summary')];
 
-interface Props { detail: CharacterDetail; rules: CharacterRules; editor: SheetEditor }
+interface Props { detail: CharacterDetail; rules: CharacterRules; editor: SheetEditor; onFinalized?: () => void }
 
-export function CreationView({ detail, rules, editor }: Props) {
+export function CreationView({ detail, rules, editor, onFinalized }: Props) {
   const [step, setStep] = useState(0);
   const toast = useToast();
   const navigate = useNavigate();
@@ -49,7 +49,8 @@ export function CreationView({ detail, rules, editor }: Props) {
 
   const finalize = async () => {
     const result = await run('creation/finalize', {}, t('Criação concluída. Bem-vindo a Night City.', 'Creation complete. Welcome to Night City.'));
-    if (result) navigate(`/characters/${detail.id}/ficha`);
+    // embedded (table popup): the workspace switches tabs itself, there is no /characters route on a player's screen
+    if (result) { if (onFinalized) onFinalized(); else navigate(`/characters/${detail.id}/ficha`); }
   };
 
   const errors = v.issues.filter((i) => i.severity === 'Error');

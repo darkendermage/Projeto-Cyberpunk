@@ -27,6 +27,8 @@ public sealed record EncounterState
     // Attack waiting on the target's dodge (REF 8+) or the attacker's crit roll. Blocks the fight until resolved or
     // cancelled by the GM.
     public PendingAttack? Pending { get; init; }
+    // Lawman Backup on its way (CP:R p.158)
+    public List<BackupCall> Backups { get; init; } = [];
 
     public Combatant? Find(string? id) => Combatants.FirstOrDefault(c => c.Id == id);
 
@@ -40,6 +42,9 @@ public sealed record EncounterState
 
 // A PC is just a link to the sheet (HP, armor, injuries and ammo live there). NPCs carry a snapshot plus their own
 // running state.
+// Tier: index in roleAbilities.lawman.tiers; Groups: 2 when a Rank 10 rolls a 6
+public sealed record BackupCall(string Id, string CallerId, int Tier, int ArrivesRound, int Groups);
+
 public sealed record Combatant
 {
     public string Id { get; init; } = "";

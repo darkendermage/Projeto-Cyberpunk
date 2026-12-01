@@ -1,3 +1,4 @@
+using CyberpunkDb.Application.Characters.Rules;
 using CyberpunkDb.Application.Characters.Calculation;
 using CyberpunkDb.Application.Characters.Validation;
 using CyberpunkDb.Domain.Enums;
@@ -6,8 +7,38 @@ using CyberpunkDb.Application.Localization;
 namespace CyberpunkDb.Application.Characters.Operations;
 
 // only charged when the player records it
-public sealed class EconomyOperations(CharacterCalculator calculator)
+public sealed class EconomyOperations(CharacterCalculator calculator, CharacterRuleBook rules, IDiceRoller dice)
 {
+    // CP:R p.381: 7 free days, 1d6 on the Role's table, the Role Ability Rank picks the column. The pay goes to the balance.
+    public CharacterSheet Hustle(CharacterSheet sheet, HustleRequest request, CharacterChange change, out HustleResultDto result)
+    {
+        if (!sheet.Creation.Finalized) throw CharacterChange.Refuse("creation", L.T("Conclua a criação antes de fazer um Hustle.", "Finish creation before doing a Hustle."));
+        var h = rules.Document.Economy.Hustle;
+        var role = request.Role is { Length: > 0 } wanted
+            ? sheet.Roles.FirstOrDefault(r => r.Role.Equals(wanted, StringComparison.OrdinalIgnoreCase))
+              ?? throw CharacterChange.Refuse("role", L.T($"O personagem não tem a Role {wanted}.", $"The character doesn't have the {wanted} Role."))
+            : sheet.PrimaryRole ?? throw CharacterChange.Refuse("role", L.T("O personagem não tem Role.", "The character has no Role."));
+        var table = h.Roles.FirstOrDefault(t => t.Role.Equals(role.Role, StringComparison.OrdinalIgnoreCase))
+                    ?? throw CharacterChange.Refuse("role", L.T($"Não há tabela de Hustle para {role.Role}.", $"There's no Hustle table for {role.Role}."));
+        if (request.Roll is { } typed && (typed < 1 || typed > h.Die))
+            throw CharacterChange.Refuse("roll", L.T($"O dado vai de 1 a {h.Die}.", $"The die goes from 1 to {h.Die}."));
+        var roll = request.Roll ?? dice.Roll(h.Die);
+        var row = table.Rows.First(r => r.Roll == roll);
+        var band = Array.FindIndex(h.Bands, b => role.Rank >= b.Min && role.Rank <= b.Max);
+        if (band < 0) band = role.Rank < h.Bands[0].Min ? 0 : h.Bands.Length - 1;
+        var pay = row.Pay[band];
+        var source = CharacterRuleBook.Page(table.Source);
+        var text = L.D(row.Text);
+
+        var after = sheet.Wallet.Balance + pay;
+        change.Log(CharacterEventKind.Ledger, "hustle",
+            L.T($"Hustle de {role.Role} (Rank {role.Rank}, d{h.Die} = {roll}): {text} +{pay}eb ({source}).",
+                $"{role.Role} Hustle (Rank {role.Rank}, d{h.Die} = {roll}): {text} +{pay}eb ({source})."),
+            pay, sheet.Wallet.Balance.ToString(), after.ToString());
+        result = new HustleResultDto(role.Role, role.Rank, roll, text, pay, source);
+        return sheet with { Wallet = sheet.Wallet with { Balance = after } };
+    }
+
     // CP:R p.377. Paid-until moves forward from where it was, so paying an overdue month doesn't skip the debt.
     public CharacterSheet PayMonths(CharacterSheet sheet, PayMonthsRequest request, CharacterChange change)
     {

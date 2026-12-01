@@ -25,7 +25,12 @@ public sealed record PlayerSheetDto(
     string Name, string? Handle, IReadOnlyList<string> Roles, int Hp, int MaxHp, int Humanity, int MaxHumanity,
     IReadOnlyList<PlayerStatDto> Stats, PlayerArmorDto Armor, string? HeadArmor, string? BodyArmor,
     IReadOnlyList<PlayerSheetWeaponDto> Weapons, IReadOnlyList<string> Cyberware, IReadOnlyList<PlayerGearDto> Gear,
-    IReadOnlyList<PlayerSheetSkillDto> Skills);
+    IReadOnlyList<PlayerSheetSkillDto> Skills,
+    // the same wallet, LUCK, injuries and garage the sheet shows
+    int Balance = 0, int Ip = 0, int Luck = 0, int LuckAvailable = 0,
+    IReadOnlyList<string>? Injuries = null, IReadOnlyList<PlayerVehicleDto>? Vehicles = null);
+
+public sealed record PlayerVehicleDto(string Name, string ClassLabel, int Sdp, int SdpMax, bool Out, bool Damaged, bool Destroyed);
 
 public sealed record PlayerSheetWeaponDto(string Name, string? Damage, int? Rof, int? Magazine, int Rounds, bool Equipped);
 public sealed record PlayerGearDto(string Name, int Quantity);
@@ -45,7 +50,10 @@ public static class PlayerCharacters
             r.Weapons.Select(w => new PlayerSheetWeaponDto(w.Name, w.Damage, w.Rof, w.Magazine, w.LoadedRounds, w.Equipped)).ToList(),
             r.Cyberware.Select(x => x.Name).ToList(),
             r.Inventory.Where(i => i.Category != Domain.Enums.ItemCategory.Weapon).Select(i => new PlayerGearDto(i.Name, i.Quantity)).ToList(),
-            r.Skills.Where(s => s.Level > 0).Select(PlayerSkillSheet).ToList());
+            r.Skills.Where(s => s.Level > 0).Select(PlayerSkillSheet).ToList(),
+            c.Sheet.Wallet.Balance, c.Sheet.Progress.Ip, r.Luck, r.LuckAvailable,
+            r.ActiveInjuries.Select(i => i.Name).ToList(),
+            (r.Garage?.Vehicles ?? []).Select(v => new PlayerVehicleDto(v.Name, v.ClassLabel, v.Sdp, v.SdpMax, v.Out, v.Damaged, v.Destroyed)).ToList());
     }
 
     private static PlayerSheetSkillDto PlayerSkillSheet(CyberpunkDb.Application.Characters.Calculation.CharacterSkillLine s) =>

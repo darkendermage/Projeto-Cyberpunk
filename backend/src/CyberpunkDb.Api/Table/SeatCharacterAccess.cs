@@ -42,7 +42,8 @@ public static class SeatCharacterAccess
             return get && segments.Length == 3 && int.TryParse(segments[2], out _);
 
         // /api/characters/rules and /api/characters/store: reads every sheet screen uses.
-        if (segments.Length == 3 && (segments[2].Equals("rules", StringComparison.OrdinalIgnoreCase) || segments[2].Equals("store", StringComparison.OrdinalIgnoreCase)))
+        if (segments.Length == 3 && (segments[2].Equals("rules", StringComparison.OrdinalIgnoreCase) || segments[2].Equals("store", StringComparison.OrdinalIgnoreCase)
+                                    || segments[2].Equals("clock", StringComparison.OrdinalIgnoreCase)))
             return get;
 
         // /api/characters/{own}/...: only the seat's character

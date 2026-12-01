@@ -1,6 +1,26 @@
 # Night City Item Database: guia técnico
 
-Documentação para quem vai mexer no código. A apresentação do aplicativo para jogadores está no [README](../README.md).
+Documentação para quem vai mexer no código. A apresentação do aplicativo para jogadores está no [README](../README.md), e a lista de funcionalidades por tela, com o que ainda dá para melhorar segundo os livros, em [FUNCIONALIDADES.md](FUNCIONALIDADES.md).
+
+**Atualizado em 01/12/2026** (versão 1.13.0 publicada; Night Market na mesa, Hustle e ajustes de paridade da ficha prontos para a próxima).
+
+### Visão geral em números
+
+| | |
+|---|---|
+| Backend | 199 arquivos C# (cerca de 27 mil linhas) em 4 projetos, 10 controllers, 6 arquivos de regras JSON (cerca de 6.300 linhas, cada valor com página) |
+| Frontend | 276 arquivos TS/TSX (cerca de 33 mil linhas), 25 rotas |
+| Testes | 839 no backend (unitários + integração em SQLite com o seed real) e 312 no frontend (vitest) |
+| Dados | 1.084 itens no catálogo, 404 NPCs nomeados, 23 gangues, 1.177 linhas do Night Market Index, 218 armas atacando em todos os modos |
+| Entregas | 174 commits, releases por tag até a v1.13.0, executável único de cerca de 56 MB com atualização automática |
+
+### Princípios que valem para o projeto inteiro
+
+- **Regra de jogo mora no servidor.** Cada valor dos JSON de regras traz `source` (página conferida no PDF) ou `complementary` (regra da casa ou da aplicação), e um teste recusa valor sem nenhum dos dois. O frontend só mostra o que a API devolve.
+- **Estado grande é JSON com versão.** Ficha, combate, cena, mercado e arquitetura são uma linha com uma coluna JSON e `Version`; quem grava com versão velha recebe 409.
+- **Ficha da mesa = ficha do app.** Tudo o que existe na aba de personagem (`/characters/{id}`) precisa funcionar igual na ficha da Mesa Virtual: o popup "Minha ficha" do jogador e a ficha que o mestre abre na mesa são o mesmo componente (`EmbeddedCharacter`). Ver "Ficha na Mesa Virtual" em Personagens.
+- **Dados canônicos em português.** Interface com `t('pt', 'en')`, dados com `tv()`/`L.D()` e o dicionário `data-en.json`.
+- **Livros como base.** Os PDFs ficam em `%USERPROFILE%\Downloads\Cyberpunk PDFs`; tabelas e valores novos saem de lá, com página.
 
 - **Backend:** C# / ASP.NET Core 10 Web API, EF Core 10, FluentValidation
 - **Frontend:** React 19 + TypeScript (Vite), TanStack Query, React Router, CSS Modules
@@ -95,8 +115,8 @@ Para produção, rode `npm run build` e copie `frontend/dist` para `backend/src/
 ### Testes
 
 ```bash
-cd backend && dotnet test     # 594 testes: filtros, validação, gerador de NPCs e gangues, Compêndio de NPCs (dados e API), regras de personagem, Night Market, Arquiteturas de NET, Friday Night Firefight (mesa de combate), Mesa Virtual (porta dos jogadores, assentos, link geral, cenas, imagens de NPC nos tokens, combate ao vivo, dados e chat, túnel), atualização automática e integração da API (SQLite + seed real)
-cd frontend && npm test       # filtros, URL, editor de NPCs, Compêndio de NPCs, tabela de alcance, perícias, Lifepath, anatomia do cyberware, Night Market e Mesa Virtual (grade, áreas, tokens, origem do token, entrada)
+cd backend && dotnet test     # 839 testes: filtros, validação, gerador de NPCs e gangues, Compêndio de NPCs (dados e API), regras de personagem (criação, loja, cyberware, veículos, Hustle, hospital), Night Market, Arquiteturas de NET, Friday Night Firefight (incl. a varredura das 218 armas em todos os modos), Mesa Virtual (porta dos jogadores, assentos, link geral, cenas, combate ao vivo, dados e chat, mercado, recompensa, túnel), atualização automática e integração da API (SQLite + seed real)
+cd frontend && npm test       # 312 testes: filtros, URL, editor de NPCs, Compêndio, tabela de alcance, perícias, Lifepath, anatomia do cyberware, veículos, carteira, hospital, Hustle, Night Market, combate e Mesa Virtual (grade, áreas, tokens, mira, dados 3D, ícones de lesão, mercado)
 ```
 
 ## Arquitetura
@@ -303,14 +323,15 @@ O idioma de origem entra no nível 4 sem custo (p.45); Streetslang não conta co
 
 ### Abas
 
-- **Personagem:** STATs efetivos (base nunca é sobrescrita; cyberware como Grafted Muscle and Bone Lace e os Implanted Linear Frames já entram no valor), Habilidade de Role clicável com o resumo das regras, perícias com LVL/MOD/BASE e busca em português ou inglês, HP e Wound States, Death Save e sua penalidade (só avança por ação explícita), Critical Injuries com Quick Fix e Treatment, armaduras com ablação, armas com munição, Autofire/Supressão e anexos, LUCK, modificadores temporários, progressão por IP e histórico.
+- **Personagem:** STATs efetivos (base nunca é sobrescrita; cyberware como Grafted Muscle and Bone Lace e os Implanted Linear Frames já entram no valor), Habilidade de Role clicável com o resumo das regras, perícias com LVL/MOD/BASE e busca em português ou inglês, HP e Wound States, Death Save e sua penalidade (só avança por ação explícita), Critical Injuries com Quick Fix e Treatment, armaduras com ablação, armas com munição, Autofire/Supressão e anexos, LUCK, modificadores temporários, progressão por IP e histórico. A carteira tem − e + no saldo e no IP, "Evoluir" (perícias, Rank, multiclasse), o último lançamento e **Fazer um Hustle** (abaixo). O painel de lesões tem **Tratar lesões** (hospital) e o dano manual tem "Corpo a corpo (½ SP)". Gastos de IP em perícia e Rank são desfeitos pelo Histórico ("Desfazer", só no passo mais recente de cada perícia ou Role).
 - **Caminho de Vida:** tabelas do Lifepath geral e um Lifepath por Role do personagem (com as ramificações do livro), relações (amigos, inimigos, aliados, amores, contatos), moda e estilo, moradia e lifestyle com pagamento mensal e status calculado.
+- **Veículos:** garagem de qualquer personagem (comprar veículo e upgrade, apelido, foto e token próprios, dano em SDP e vidro, armas montadas, oficina e manutenção do IR5). Para o Nomad, o Moto (CP:R p.162): escolhas por Rank, veículos da família, um fora por vez abaixo do Rank 10, conserto da família. Regras em `vehicle-rules.json`.
 - **Equipamento:** saldo e lançamentos, loja, itens recebidos sem custo (troca entre jogadores, presente, saque; só depois da criação), inventário com estado (equipado, carregado, guardado; armadura na cabeça ou no corpo), venda e descarte, upgrades das armas e os vestíveis com Option Slots. Disparar, recarregar e a ablação de armadura continuam na aba Personagem.
 - **Cyberware:** na clínica, "Onde instalar" põe uma Option direto num vestível do inventário (Smart Glasses, Battleglove, Smart Ears...) sem precisar de Cybereye ou Cyberarm; o painel "Vestíveis com slots" (aba Equipamento) mostra slots, a mão da luva e o que ela cobre. Busca e categoria empilhadas na clínica, modelo anatômico em SVG com as regiões do livro, slots por região, clínica filtrada pela região, prévia da instalação (peças-base incluídas, lado, custo, faixa de Humanity Loss, teto da terapia), remoção, substituição e terapia.
 
 ### Exportar e importar
 
-Cada personagem pode ser exportado para um arquivo `.cyberpunk.json` (botão de download no cartão do gerenciador ou no cabeçalho da ficha) e importado em outro computador ou banco pelo botão **Importar** do gerenciador. O arquivo leva a ficha, o histórico e o retrato; valores calculados não vão, o servidor recalcula ao importar. A importação sempre cria um personagem novo (com "(importado)" no nome se já houver um igual). Os itens são reencontrados pelo identificador do catálogo (`slug`), não pelo número interno, e os que o catálogo de destino não tiver ficam de fora com aviso, junto com o cyberware instalado neles. Um arquivo editado à mão entra com as pendências apontadas pela validação. O formato tem versão (`formatVersion`): um aplicativo antigo recusa arquivos de uma versão mais nova.
+Cada personagem pode ser exportado para um arquivo `.cyberpunk.json` (botão de download no cartão do gerenciador ou no cabeçalho da ficha) e importado em outro computador ou banco pelo botão **Importar** do gerenciador. O arquivo leva a ficha, o histórico e o retrato; valores calculados não vão, o servidor recalcula ao importar. Cada ficha tem um `Uid` que viaja no arquivo: importar um arquivo de uma ficha que já existe pergunta se é para **atualizar a existente** (mesmo Id, histórico local mantido) ou **criar uma cópia**; um Uid desconhecido cria um personagem novo (com "(importado)" no nome se já houver um igual). Na Mesa, o jogador importa a própria ficha pelo painel e ela atualiza a cópia do mestre sem perguntar. Os itens são reencontrados pelo identificador do catálogo (`slug`), não pelo número interno, e os que o catálogo de destino não tiver ficam de fora com aviso, junto com o cyberware instalado neles. Um arquivo editado à mão entra com as pendências apontadas pela validação. O formato tem versão (`formatVersion`): um aplicativo antigo recusa arquivos de uma versão mais nova.
 
 ### Criação, loja e efeitos
 
@@ -320,7 +341,47 @@ Cada personagem pode ser exportado para um arquivo `.cyberpunk.json` (botão de 
 - O formulário de novo personagem e o passo Identidade destacam o **idioma nativo** enquanto ele falta: a origem cultural só sugere as línguas, e a pendência diz que só falta o idioma.
 - Os efeitos de cyberware ficam em `cyberwareEffects` no JSON de regras: bônus de STAT com teto e acúmulo, bônus de perícia (somados à BASE quando valem sempre, só anotados quando dependem da situação, como "+2 em testes que envolvem visão") e efeitos de jogo exibidos no painel "Efeitos do cyberware". Um teste confere que cada efeito cita página e aponta para um item existente no catálogo.
 
-Atalhos: Ctrl+S salva na hora; Alt+1 a Alt+4 trocam de aba (Personagem, Caminho de Vida, Equipamento e Cyberware). Campos de texto salvam sozinhos em fila; ações de regra são comandos no servidor. Toda gravação leva a versão da ficha: se outra janela salvou antes, a API responde 409 em vez de sobrescrever.
+Atalhos: Ctrl+S salva na hora; Alt+1 a Alt+5 trocam de aba (Personagem, Caminho de Vida, Equipamento, Veículos e Cyberware). Campos de texto salvam sozinhos em fila; ações de regra são comandos no servidor. Toda gravação leva a versão da ficha: se outra janela salvou antes, a API responde 409 em vez de sobrescrever.
+
+### Regras que entraram nas rodadas 7 a 9
+
+- **Cyberware na mesa:** efeitos com tipo (`cyberwareEffects`): iniciativa (Kerenzikov, Sandevistan), tiro mirado e longo alcance (Targeting Scope, TeleOptics), imunidades a lesões, piso de STAT, escudos, ativação por botão com linha no chat.
+- **Popup Melee/Ranged Weapon** guardam uma arma de uma mão do inventário (CP:R p.365). **Armas de cyberware** viram linhas de arma na ficha.
+- **Armadura de implante por local** (Subdermal, Skinweave...), ablada separada na cabeça e no corpo.
+- **Skill Chip** feito para uma perícia, com preço por (x2) (CP:R p.358). **Chipware Sockets** repetíveis num Neural Link (CP:R p.359).
+- **Granadas e foguetes como munição** (CP:R p.345), recarregando lançadores.
+- **Membro de carne:** Wolvers e outras opções de mão e pé vão num braço ou perna de carne (clínica e loja). **Implanted Linear Frame** confere BODY (com cyberware, sem o frame) e o número de Grafted Muscle (CP:R p.367; IR5 p.143).
+- **Hospital** (CP:R p.225): paga-se só a maior DV escolhida (DV10 50eb · 13 100eb · 15 500eb · 17+ 1.000eb) e todas as lesões com DV de Treatment igual ou menor saem tratadas; opção sem custo para o Medtech da equipe.
+- **The Hustle** (CP:R p.381–385, "side gigs"): com 7 dias livres o personagem rola 1d6 na tabela da Role e o Rank da Role Ability escolhe a coluna (1–4, 5–7, 8–10). As 10 tabelas estão em `economy.hustle`. O app rola ou aceita o dado da mesa; multiclasse escolhe a Role; o valor vai para o saldo e o histórico. No popup da mesa, o resultado também vai para o chat.
+- **Artes marciais:** formas e Special Moves em `martial-arts-rules.json`, usados na criação (lista fechada), na página `/martial-arts` e nos ataques da mesa.
+- **Sorte reservada** (regra da casa): reservar 1 LUCK com a rolagem deixa o reroll do chat de graça.
+
+### Habilidades de Role e relógio da campanha
+
+As sete Roles que eram só texto ganharam mecânica (CP:R p.144–162). As tabelas ficam em `roleAbilities` no `character-rules.json`, o estado de cada Role em `RoleData` da ficha e as regras em `Characters/Roles/`. Os testes de Role vencem a DV (empate falha); o app rola com crítico ou aceita o dado da mesa; no popup da mesa o resultado vai ao chat.
+
+| Role | O que faz na ficha | Fonte |
+|---|---|---|
+| Rockerboy | Fãs (pessoa, grupo, multidão) conquistados com Rank + 1d10 contra DV 8/10/12, favores com o que cabe no Rank, LUCK; favor que falha fica bloqueado por uma semana | CP:R p.144–145 |
+| Media | Boatos passivos que o mestre rola em segredo (DV 7/9/11/13) e entrega à ficha; busca ativa; publicar matéria com credibilidade por Rank e bônus de provas, sem LUCK, sem repetir tema | CP:R p.151–153 |
+| Exec | Terno, moradia corporativa sem aluguel, Trauma Team por Rank; aba **Equipe** com Team Members do livro (função, linha de STAT, pacote), Loyalty com a tabela de ganhos e perdas, Loyalty Save, fim de sessão (−1 sem ganho, teto 10, abaixo de 0 sai), reposição pelo RH (200eb) e entrada no combate | CP:R p.153–157 |
+| Lawman | Tabela de reforços por Rank; "Chamar reforço" no turno do jogador (d10 ≤ Rank, 1d6 rodadas, 6 traz o nível acima) e os reforços entram sozinhos no combate | CP:R p.158–159 |
+| Fixer | Contatos, Reach, Haggle e Grease por Rank; culturas e idiomas no nível 4; pechincha no mercado da mesa com os acordos do Rank; organizar Night Market uma vez por mês (Midnight no Rank 9) | CP:R p.159–161 |
+| Medtech | Especialidades de Medicine (Surgery dá 2 níveis por ponto; Medical Tech = Pharmaceuticals + Cryosystem); fármacos conhecidos, síntese (DV13, 200eb, doses = Medical Tech), dose em si ou num personagem da mesa com o efeito do livro (Speedheal, Stim, Antibiotic, Surge, Rapidetox); benefícios do Cryosystem | CP:R p.149–150 |
+| Netrunner | Ações de NET por turno e as Interface Abilities clicáveis (rolam na mesa); deck e programas do inventário | CP:R p.147 |
+
+- **Relógio da campanha:** segundos desde o início da campanha, guardados com as configurações da mesa. O mestre avança na Mesa (+1 rodada, minuto, hora, 8 horas, dia, semana) e cada rodada nova do combate anda 3 segundos (CP:R p.126). Quando o relógio passa do fim de um efeito (Stim por 1 hora, Antibiotic por 7 dias), ele sai da ficha com uma linha no histórico; os "uma vez por dia" esperam pelo relógio. Na ficha, o painel **Efeitos e descanso** mostra um relógio que esvazia para cada efeito, e "Descansar" aplica a cura natural (BODY por dia, +2 com Antibiotic, CP:R p.222–223).
+- **Ainda sem mecânica:** as ações do Maker do Tech (consertar, melhorar, fabricar, inventar) e a corrida de Netrunning numa Arquitetura.
+
+### Ficha na Mesa Virtual (paridade)
+
+A regra do projeto: **tudo o que se desenvolve na aba de personagem precisa aparecer e funcionar na ficha da Mesa Virtual.**
+
+- **Mesmo componente:** o popup "Minha ficha" do jogador (`MySheetDialog`) e a ficha de um PC que o mestre abre na mesa usam `EmbeddedCharacter`, a mesma tela de `/characters/{id}`, com as mesmas abas (Criação, Personagem, Caminho de Vida, Equipamento, Veículos, Cyberware). Uma função nova na ficha aparece no popup sem código extra.
+- **O que muda no popup:** perícias clicáveis rolam no chat (`SheetRollContext`), o Hustle manda o resultado ao chat (`ToTable`), não há troca de personagem nem link para a página da ficha, e o download vira "Baixar minha ficha".
+- **Porta dos jogadores:** o popup chama a API de personagens com a chave do assento. `SeatCharacterAccess` libera só o personagem do assento (leitura, comandos e export, nunca duplicar, excluir ou listar), mais `rules`, `store` e `items/{id}`. Uma função nova que chame **outra** rota (mídia, mesa, catálogo) precisa de caminho próprio para o jogador. Exemplos já tratados: a foto e o token do veículo sobem por `POST /api/table/play/media` quando há assento (a rota do mestre é fechada na porta dos jogadores), e concluir a criação no popup troca de aba em vez de navegar para `/characters`.
+- **Aba "Ficha" do painel do jogador** (`PlayerSheetPanel`): resumo de leitura rápida (saldo, IP, LUCK, HP, Humanidade, STATs, armadura, lesões com ícones, armas, cyberware, veículos, equipamento, perícias) com o botão **Abrir a ficha completa**, que abre o popup.
+- **Checklist de uma função nova na ficha:** funciona no popup do jogador (porta 5081, com assento)? Funciona no popup do mestre? Se mexe no chat ou na mesa, manda o evento certo (`PartyAsync`/broadcast)? Se aparece no resumo do jogador, `PlayerCharacters.Sheet` foi atualizado? Há teste de integração na porta dos jogadores quando a rota é nova?
 
 ### Regras e fontes
 
@@ -341,6 +402,10 @@ As regras ficam em `backend/src/CyberpunkDb.Application/Characters/Rules/charact
 | Custos de IP e multiclasse | CP:R p.142, 410 |
 | Efeitos de cyberware na ficha (STAT, perícias, efeitos de jogo) | CP:R p.358–367 (`cyberwareEffects`) |
 | Resumo das Habilidades de Role | CP:R p.144–162 |
+| Moto do Nomad, veículos da família e upgrades | CP:R p.162; Black Chrome; 12 Days of Vehiclemas; IR4; IR5 (`vehicle-rules.json`) |
+| Popup Weapons, Skill Chip, Chipware Socket, Linear Frame | CP:R p.358–367; IR5 p.143 |
+| Tratamento no hospital | CP:R p.225 |
+| The Hustle (10 tabelas por Role) | CP:R p.381–385 |
 
 Divergências registradas:
 
@@ -358,11 +423,12 @@ Regras complementares (sem valor oficial): Options em vestíveis não custam Hum
 
 ## Night Market
 
-Página `/night-market` (em **Outros**) e `/night-market/{id}`. Cada mercado é uma linha própria no banco (`NightMarkets.StateJson`): booths, listagens, vendas e histórico. As compras são avulsas: vão para o livro do mercado e não mexem nas fichas dos personagens. Como nas outras áreas, o frontend não tem regra de jogo; preços com condição e Haggle são calculados no servidor a cada leitura e compra. Toda gravação leva a versão do mercado (409 se outra janela salvou antes).
+Página `/night-market` (em **Outros**) e `/night-market/{id}`. Cada mercado é uma linha própria no banco (`NightMarkets.StateJson`): booths, listagens, vendas e histórico. As compras feitas nesta página são avulsas: vão para o livro do mercado e não mexem nas fichas. Na **Mesa Virtual**, o mestre pode abrir um mercado para os jogadores, e aí a compra do jogador entra na ficha dele (ver "Night Market na mesa"). Como nas outras áreas, o frontend não tem regra de jogo; preços com condição e Haggle são calculados no servidor a cada leitura e compra. Toda gravação leva a versão do mercado (409 se outra janela salvou antes).
 
 - **Mercados:** escolha um mercado pronto, ajuste organizador, Operator Rank, tipos de mercadoria (rolados, sugeridos pelo livro ou escolhidos), linhas por tipo (dados físicos), livros do acervo, seed, chance de itens Damaged e golpe, e gere. A mesma seed monta o mesmo mercado; **Rolar de novo** troca a seed e mantém o livro de vendas.
 - **CBK:** o app do Black Chrome (p.6–8): abas por categoria, busca, mapa de booths `@A1`..., cards com foto, fabricante, preço, sales pitch, **Buy Now!!!** e "Pick-up or Browse at Booth". A **Visão do Mestre** mostra golpes, origem de cada listagem, avisos e as ferramentas de edição (condição, estoque, booth, preço combinado, remover, adicionar do catálogo, do índice ou nome e preço).
 - **Haggle:** COOL + Trading + Operator Rank + 1d10 dos dois lados, com críticos e empate para o Defensor; os dados podem ser digitados. Vencendo, um acordo do Rank ou abaixo.
+- **Linhas por categoria:** uma linha do d100 que nomeia uma categoria ("Armor of 100eb or less") sorteia **um** item dela, e não a categoria inteira (antes um mercado de cyberware passava de 100 itens). Com "Linhas genéricas" ligado (padrão), a linha também abre um espaço genérico para o mestre trazer qualquer item daquela categoria, quantos quiser.
 - **Eventos:** espaços "à escolha do Mestre" (escolher ou sortear), Midnight Market, contador de visitantes, Door Prize da Molly (roleta) e Mystery Boxes do Mr. Amaze.
 - **Night Market Index:** as 1.177 linhas do índice (v1.1, jan. 2025), com filtro por seção, categoria de preço e "com ficha"/"só no índice"; 954 abrem a ficha do catálogo.
 - **Ferramentas do Fixer:** quanto um Fixer paga por um item (condição, se o vendedor avisa, fica quieto ou disfarça, e Haggle de quem vende), teste de Haggle e a Table of Mystery avulsa (Mystery Box ganha com Achievement).
@@ -424,6 +490,8 @@ Página `/combat`, chamada de Friday Night Firefight no menu. As regras do Frida
 | Cobertura por material e espessura; exemplos; escudos | CP:R p.182–184 |
 | Dano, ablação, Wound States, Critical Injuries, Death Save | CP:R p.186–188 |
 
+Também entram no combate: LUCK gasta no ataque (devolvida no desfazer), esquiva com −1 cumulativo por tentativa que zera no turno do próprio personagem (regra da casa), Cut the Bullet e golpes de artes marciais, escudo que absorve como cobertura, armas de cyberware dos NPCs, lesão crítica escolhida à mão, Combat Awareness do Solo NPC (o mestre distribui os pontos; Precision Attack entra em toda arma), iniciativa só dos que chegaram e "Encerrar combate".
+
 Os exemplos do livro são testes: o tiro e o Autofire do Royal (p.170 e p.173), o machete contra o Rico Rico (p.175) e a barricada da Gina (p.182).
 
 Regras complementares: alcance informado em metros; reordenar a fila à mão (`POST combatants/{id}/move`) faz o combatente assumir a iniciativa do vizinho de baixo (ou de cima, no fim da fila) e decide o empate na ordem escolhida, e um empate já decidido não é rolado de novo quando outra iniciativa muda; inimigo genérico com valores iniciais editáveis; munição dos NPCs contada no encontro, de pente cheio ao entrar. A tabela de exemplos de cobertura usa o HP que o livro lista (a porta de metal aparece com 20 HP, embora Thin Steel valha 25 na tabela de materiais).
@@ -481,7 +549,7 @@ O botão do painel baixa o release oficial do GitHub da Cloudflare e confere o c
 O hub fica em `Api/Hubs/TableHub.cs`, com os grupos `gm`, `players` e `seat:{id}`.
 
 - **Do cliente para o hub:** só a prévia de arraste (`DragToken`, cerca de 20 por segundo) e o `Ping`. Tudo que dura passa pela API HTTP.
-- **Do servidor para os clientes:** `scene`, `sceneRemoved`, `encounter`, `encounterRemoved`, `message`, `tokenDrag`, `ping` e `seats` (só ao mestre).
+- **Do servidor para os clientes:** `scene`, `sceneRemoved`, `encounter`, `encounterRemoved`, `message`, `tokenDrag`, `ping`, `imageDrag`, `party` (uma ficha mudou), `music`, `chatReset` (sessão nova ou reaberta), `market` (o mercado da mesa abriu, fechou ou vendeu) e `seats` (só ao mestre).
 
 Cada assento recebe a própria visão:
 
@@ -489,10 +557,17 @@ Cada assento recebe a própria visão:
 - **Combate:** `IEncounterObserver` é chamado no fim de toda mutação do `EncounterService`. `EncounterBroadcast` manda o detalhe completo ao mestre. Se o combate é o da cena ao vivo, manda também a visão de cada assento, montada por `PlayerEncounters.For`:
   - do próprio personagem, todos os números, armas e Death Save;
   - dos outros PCs, HP e SP (o grupo vê o grupo);
-  - dos NPCs, só o Wound State;
-  - combatentes com token oculto saem da fila;
+  - dos NPCs, só o Wound State e os ícones de lesão;
+  - a fila mostra **todos** os combatentes; quem o jogador não vê (token oculto ou inimigo sem token) aparece como "???", e o mestre escolhe por NPC: Auto, Nome ou ??? (`queue-name`);
   - o log fica só com o mestre.
 - **Chat:** `ChatService` decide quem lê cada linha. Pública vai a todos; privada, ao autor e ao mestre; secreta, só ao mestre (o autor vê que rolou, mas não o resultado); sussurro, ao autor, ao alvo e ao mestre.
+
+### Sessões, recompensa e mercado
+
+- **Sessões:** cada sessão tem as próprias cenas. Começar uma sessão nova fecha as cenas da anterior e limpa o chat; "Reabrir para editar" volta a uma sessão passada; cenas podem ser copiadas para a sessão atual.
+- **Recompensa:** no fim da sessão, o mestre dá o mesmo eb e IP a vários personagens com um motivo (`POST /api/table/reward`); entra no histórico de cada ficha e no chat.
+- **Música:** YouTube sincronizado para todos, com repetir, volume e recentes.
+- **Night Market na mesa:** a aba **Mercado** do mestre escolhe um mercado gerado e o abre para os jogadores (`PUT /api/table/market`, guardado em `TableSettings`). O jogador vê as bancas na aba **Mercado** (só os itens à venda e em estoque; dano escondido aparece como Normal) e compra com o saldo da própria ficha (`POST /api/table/play/market/buy`): a venda vai para o livro do mercado com o handle do personagem e o item entra na ficha pelo preço pedido (`PurchaseRequest.UnitPrice`). Se a ficha recusar (sem dinheiro, calibre), a venda é desfeita. Pechincha continua com o mestre na página do mercado. Veículos ainda cobram o preço do catálogo.
 
 ### Cena
 

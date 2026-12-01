@@ -37,7 +37,7 @@ export function RoleSplitDialog({ open, onClose, role, rank, rule, split, busy, 
               <div key={k.id} style={{ display: 'contents' }}>
                 <dt>{t(k.labelPt ?? k.label, k.label)}{allowed ? <span className={styles.muted}> ({allowed.join(t(' ou ', ' or '))})</span> : null}</dt>
                 <dd>
-                  <SplitStepper name={t(k.labelPt ?? k.label, k.label)} value={draft[k.id] ?? 0} max={allowed ? Math.max(...allowed) : perKey}
+                  <SplitStepper name={t(k.labelPt ?? k.label, k.label)} value={draft[k.id] ?? 0} max={allowed ? Math.max(...allowed) : Math.min(perKey, rule.keyMax?.[k.id] ?? perKey)}
                     free={total - used} allowed={allowed} onChange={(n) => setDraft({ ...draft, [k.id]: n })} />
                 </dd>
               </div>

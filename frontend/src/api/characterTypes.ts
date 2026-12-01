@@ -4,7 +4,7 @@ import type { ArmorSlot, RuleFact } from './types';
 
 export type CreationMethod = 'Streetrat' | 'Edgerunner' | 'CompletePackage';
 export type CharacterStatus = 'Creating' | 'Complete' | 'NeedsAttention';
-export type CharacterEventKind = 'Ledger' | 'Humanity' | 'Combat' | 'Injury' | 'Progression' | 'Edit';
+export type CharacterEventKind = 'Ledger' | 'Humanity' | 'Combat' | 'Injury' | 'Progression' | 'Edit' | 'Role';
 export type ItemState = 'Carried' | 'Equipped' | 'Stored';
 export type ItemOrigin = 'Starting' | 'Purchase' | 'Manual' | 'Loot' | 'Trade' | 'Gift';
 export type BudgetPool = 'Balance' | 'CreationGear' | 'CreationFashion';
@@ -195,6 +195,10 @@ export interface CharacterSheet {
   wallet: { balance: number };
   progress: { ip: number; ipEarned: number };
   roleData: Record<string, unknown>;
+  /** Effects running on the campaign clock (Stim, Antibiotic...). */
+  effects?: TimedEffect[];
+  /** "once a day" uses: key -> campaign second when available again. */
+  cooldowns?: Record<string, number>;
   /** Garage entries; the Vehicles tab reads report.garage. */
   vehicles?: { id: string; itemId: number; origin: VehicleOrigin }[];
   notes?: string | null;
@@ -703,6 +707,8 @@ export interface RoleSplitRule {
   perKeyMax: string | null;
   /** The only values some parts take (Fumble Recovery: 0 or 4). */
   allowed: Record<string, number[]>;
+  /** Fixed cap per part (Medicine: 5 each). */
+  keyMax?: Record<string, number>;
 }
 
 export interface CreationMethodRules {
@@ -783,7 +789,57 @@ export interface CharacterRules {
   vehicles?: VehicleRules | null;
   /** Hospital prices by the highest Treatment DV of the visit (CP:R p.225). */
   hospital?: { tiers: { dv: number; price: number }[]; source: string } | null;
+  /** A week of side work by Role (CP:R p.381-385). */
+  hustle?: HustleRules | null;
+  /** Role Abilities with mechanics and the campaign clock (CP:R p.126, 144-162). */
+  roleAbilities?: RoleAbilityRules | null;
 }
+
+export interface TimedEffect { id: string; kind: string; label: string; source: string | null; startedAt: number; expiresAt: number; note: string | null; from: string | null }
+export interface GameClock { seconds: number; day: number; time: string }
+
+interface Band { min: number; max: number }
+export interface RockerBand extends Band { venue: string; single: string; small: string; huge: string; hugeImpossible: boolean }
+export interface MediaBand extends Band { believability: number; access: string; audience: string; impact: string }
+export interface FixerBand extends Band { reach: string; cultures: number; languages: number; contacts: string; reachText: string; haggle: string; grease: string }
+export interface BackupTier extends Band { name: string; count: number; combatNumber: number; sp: number; hp: number; moveBody: number; weapons: string[]; text: string }
+export interface TeamJob { id: string; label: string; cover: string | null; job: string | null; stats: Record<string, number>[]; skills: Record<string, string[]>; cyberware: string[]; gear: string[]; weapons: string[]; sp: number; source: string }
+export interface Pharmaceutical { id: string; name: string; effect: string; duration: number | null; cooldown: number | null }
+interface RuledValue<T> { value: T; source?: string | null }
+export interface RoleAbilityRules {
+  clock: { roundSeconds: RuledValue<number> };
+  rockerboy: { source: string; dvs: Record<string, number>; favorLockDays: RuledValue<number>; note: string | null; bands: RockerBand[] };
+  media: { source: string; rumorChecksPerWeek: RuledValue<number>; rumors: { id: string; label: string; passive: number; active: number; text: string }[]; evidence: { easy: number; many: number; manyOver: number; source: string }; bands: MediaBand[] };
+  exec: {
+    source: string; suit: { rank: number; slugs: string[]; source: string }; housing: { rank: number; options: string[]; source: string }[];
+    traumaTeam: { rank: number; plan: string; source: string }[]; teamSlots: { rank: number; count: number }[]; replacementFee: RuledValue<number>;
+    loyaltyCap: RuledValue<number>; startingLoyalty: RuledValue<string>; armorRule: string | null; gains: LoyaltyChange[]; losses: LoyaltyChange[]; noGainLoss: RuledValue<number>; jobs: TeamJob[];
+  };
+  lawman: { source: string; note: string | null; initiativeRef: RuledValue<number>; tiers: BackupTier[] };
+  fixer: { source: string; nightMarket: { rank: number; midnightRank: number; days: number; source: string }; bands: FixerBand[] };
+  medtech: { source: string; synthesis: { dv: number; cost: number; hours: number; source: string }; surgeryPerPoint: number; pharmaceuticals: Pharmaceutical[]; doseNote: string | null; cryosystem: { level: number; benefit: string }[]; naturalHealing: RuledValue<string> };
+  netrunner: { source: string; netActions: (Band & { actions: number })[]; abilities: { id: string; name: string; text: string }[] };
+}
+export interface LoyaltyChange { id: string; label: string; value: number }
+
+/** What each Role keeps in sheet.roleData. */
+export interface FanGroup { id: string; name: string; size: 'single' | 'small' | 'huge'; notes: string | null; at: number }
+export interface RockerboyData { fans: FanGroup[]; locks: { fanId: string; favor: string; until: number }[] }
+export interface MediaData { rumors: { id: string; tier: string; text: string; at: number; active: boolean }[]; stories: { id: string; title: string; topic: string; chance: number; roll: number; believed: boolean; evidence: number; at: number }[]; rumorChecks: number[] }
+export interface TeamMember { id: string; job: string; name: string; cover: string | null; roll: number; stats: Record<string, number>; skills: Record<string, number>; cyberware: string[]; gear: string[]; loyalty: number; gainedThisSession: boolean; hp: number | null; lost: boolean; notes: string | null }
+export interface ExecData { suitGiven: boolean; team: TeamMember[] }
+export interface FixerData { contacts: { id: string; name: string; who: string | null; notes: string | null }[]; cultures: string[]; languages: string[]; lastNightMarketAt: number | null }
+export interface MedtechData { known: string[]; doses: Record<string, number> }
+
+export interface RoleRollResult { label: string; roll: number; bonus: number; total: number; dv: number | null; success: boolean; text: string; secret: boolean }
+export interface RoleActionResponse { character: CharacterDetail; result: RoleRollResult | null }
+
+export interface HustleRow { roll: number; text: string; pay: number[] }
+export interface HustleTable { role: string; source: string; rows: HustleRow[] }
+/** bands: the Role Ability Rank ranges, one per pay column. */
+export interface HustleRules { days: number; die: number; bands: { min: number; max: number }[]; note: string | null; roles: HustleTable[]; source: string }
+export interface HustleResult { role: string; rank: number; roll: number; text: string; pay: number; source: string }
+export interface HustleResponse { character: CharacterDetail; result: HustleResult }
 
 /** kind: attack = one strike at the table; defense = an answer to an attack (Cut the Bullet); check = roll against dv. */
 export interface SpecialMove { id: string; name: string; requirement: string; effect: string; kind: 'attack' | 'defense' | 'check'; dv: number | null }

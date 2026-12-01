@@ -1,6 +1,9 @@
 using CyberpunkDb.Application.Encounters;
 using CyberpunkDb.Application.Characters;
+using CyberpunkDb.Application.Characters.Roles;
 using CyberpunkDb.Application.Characters.Transfer;
+using CyberpunkDb.Application.Localization;
+using CyberpunkDb.Application.Table;
 using CyberpunkDb.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
@@ -254,6 +257,83 @@ public sealed class CharactersController(CharacterService characters, EncounterS
 
     [HttpPost("{id:int}/injuries")]
     public Task<CharacterDetailDto> AddInjury(int id, AddInjuryRequest r, CancellationToken ct) => characters.AddInjuryAsync(id, r, ct);
+
+    // campaign clock (effects and cooldowns count on it); the table moves it
+    [HttpGet("clock")]
+    public async Task<GameClockDto> Clock([FromServices] GameClockStore clock, CancellationToken ct) => GameClockStore.Dto(await clock.NowAsync(ct));
+
+    [HttpPost("{id:int}/rest")]
+    public Task<RoleActionResponse> Rest(int id, RestRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.RestAsync(id, r, ct);
+
+    // Role Abilities (CP:R p.144-162)
+    [HttpPost("{id:int}/role/rockerboy/fans")]
+    public Task<RoleActionResponse> WinFans(int id, WinFansRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.WinFansAsync(id, r, ct);
+    [HttpPost("{id:int}/role/rockerboy/favor")]
+    public Task<RoleActionResponse> Favor(int id, FavorRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.FavorAsync(id, r, ct);
+    [HttpPost("{id:int}/role/rockerboy/fans/remove")]
+    public Task<RoleActionResponse> RemoveFans(int id, RoleEntryRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.RemoveFansAsync(id, r, ct);
+
+    [HttpPost("{id:int}/role/media/rumor-check")]
+    public Task<RoleActionResponse> RumorCheck(int id, RumorCheckRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.RumorCheckAsync(id, r, ct);
+    [HttpPost("{id:int}/role/media/rumors")]
+    public Task<RoleActionResponse> AddRumor(int id, AddRumorRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.AddRumorAsync(id, r, ct);
+    [HttpPost("{id:int}/role/media/rumors/remove")]
+    public Task<RoleActionResponse> RemoveRumor(int id, RoleEntryRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.RemoveRumorAsync(id, r, ct);
+    [HttpPost("{id:int}/role/media/publish")]
+    public Task<RoleActionResponse> Publish(int id, PublishRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.PublishAsync(id, r, ct);
+
+    [HttpPost("{id:int}/role/exec/hire")]
+    public Task<RoleActionResponse> Hire(int id, HireRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.HireAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/loyalty")]
+    public Task<RoleActionResponse> Loyalty(int id, LoyaltyRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.LoyaltyAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/loyalty-save")]
+    public Task<RoleActionResponse> LoyaltySave(int id, LoyaltySaveRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.LoyaltySaveAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/member")]
+    public Task<RoleActionResponse> UpdateMember(int id, UpdateMemberRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.UpdateMemberAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/end-session")]
+    public Task<RoleActionResponse> EndTeamSession(int id, RoleEntryRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.EndSessionAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/replace")]
+    public Task<RoleActionResponse> ReplaceMember(int id, MemberRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.ReplaceAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/dismiss")]
+    public Task<RoleActionResponse> DismissMember(int id, MemberRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.DismissAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/suit")]
+    public Task<RoleActionResponse> Suit(int id, RoleEntryRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.SuitAsync(id, r, ct);
+    [HttpPost("{id:int}/role/exec/housing")]
+    public Task<RoleActionResponse> CorporateHousing(int id, ExecHousingRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.HousingAsync(id, r, ct);
+
+    [HttpPost("{id:int}/role/fixer/contacts")]
+    public Task<RoleActionResponse> Contact(int id, ContactRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.ContactAsync(id, r, ct);
+    [HttpPost("{id:int}/role/fixer/contacts/remove")]
+    public Task<RoleActionResponse> RemoveContact(int id, RoleEntryRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.RemoveContactAsync(id, r, ct);
+    [HttpPost("{id:int}/role/fixer/grease")]
+    public Task<RoleActionResponse> Grease(int id, GreaseRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.GreaseAsync(id, r, ct);
+    [HttpPost("{id:int}/role/fixer/night-market")]
+    public Task<Application.NightMarkets.NightMarketDetailDto> OrganizeMarket(int id, OrganizeMarketRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.OrganizeMarketAsync(id, r, ct);
+
+    [HttpPost("{id:int}/role/medtech/known")]
+    public Task<RoleActionResponse> KnownPharma(int id, KnownPharmaRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.KnownPharmaAsync(id, r, ct);
+    [HttpPost("{id:int}/role/medtech/synthesize")]
+    public Task<RoleActionResponse> Synthesize(int id, SynthesizeRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.SynthesizeAsync(id, r, ct);
+    [HttpPost("{id:int}/role/medtech/dose")]
+    public Task<RoleActionResponse> Dose(int id, DoseRequest r, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.DoseAsync(id, r, ct);
+    [HttpGet("{id:int}/role/medtech/targets")]
+    public Task<IReadOnlyList<DoseTargetDto>> DoseTargets(int id, [FromServices] RoleAbilityService roles, CancellationToken ct) => roles.DoseTargetsAsync(id, ct);
+
+    // the table's popup sends ToTable: the result also goes to the table chat
+    [HttpPost("{id:int}/hustle")]
+    public async Task<HustleResponse> Hustle(int id, HustleRequest r, [FromServices] ChatService chat, CancellationToken ct)
+    {
+        var done = await characters.HustleAsync(id, r, ct);
+        if (r.ToTable)
+        {
+            var who = done.Character.Sheet.Identity.Handle ?? done.Character.Sheet.Identity.Name;
+            var x = done.Result;
+            await chat.SendAsync(null, new SendMessageRequest(L.T(
+                $"💼 Hustle de {who} ({x.Role} Rank {x.Rank}, d6 = {x.Roll}): {x.Text} +{x.Pay} eb ({x.Source}).",
+                $"💼 {who}’s Hustle ({x.Role} Rank {x.Rank}, d6 = {x.Roll}): {x.Text} +{x.Pay} eb ({x.Source}).")), ct);
+        }
+        return done;
+    }
 
     [HttpPost("{id:int}/injuries/treat")]
     public Task<CharacterDetailDto> TreatInjuries(int id, TreatInjuriesRequest r, CancellationToken ct) => characters.TreatInjuriesAsync(id, r, ct);

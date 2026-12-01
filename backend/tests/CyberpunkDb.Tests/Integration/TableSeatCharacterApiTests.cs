@@ -36,6 +36,20 @@ public class TableSeatCharacterApiTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task The_player_summary_carries_the_wallet_luck_and_injuries_of_the_sheet()
+    {
+        var (seat, own, _) = await Seated("Resumo");
+
+        var summary = await _t.Send<PlayerSheetDto>(_t.Player, HttpMethod.Get, "/api/table/play/sheet", seat: seat.Token);
+
+        summary.Balance.Should().Be(own.Sheet.Wallet.Balance);
+        summary.Ip.Should().Be(own.Sheet.Progress.Ip);
+        summary.Luck.Should().Be(own.Report.Luck);
+        summary.Injuries.Should().NotBeNull().And.BeEmpty();
+        summary.Vehicles.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task Store_read_passes_with_seat()
     {
         var (seat, _, _) = await Seated("Loja");

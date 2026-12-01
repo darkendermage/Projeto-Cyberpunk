@@ -183,6 +183,19 @@ public sealed class TableController(
     [HttpPost("reward")]
     public Task<TableRewardResult> Reward(TableRewardRequest request, [FromServices] TableRewardService rewards, CancellationToken ct) => rewards.RewardAsync(request, ct);
 
+    [HttpGet("clock")]
+    public Task<GameClockDto> Clock([FromServices] GameClockService clock, CancellationToken ct) => clock.GetAsync(ct);
+
+    [HttpPost("clock")]
+    public Task<GameClockDto> MoveClock(ClockRequest request, [FromServices] GameClockService clock, CancellationToken ct) => clock.ChangeAsync(request, ct);
+
+    [HttpGet("market")]
+    public Task<TableMarketStateDto> Market([FromServices] TableMarketService market, CancellationToken ct) => market.StateAsync(ct);
+
+    [HttpPut("market")]
+    public Task<TableMarketStateDto> ShareMarket(TableMarketShareRequest request, [FromServices] TableMarketService market, CancellationToken ct) =>
+        market.ShareAsync(request, ct);
+
     [HttpPost("scenes/{id:int}/fight/end")]
     public Task<SceneView> EndFight(int id, CancellationToken ct) => fights.EndAsync(id, ct);
 

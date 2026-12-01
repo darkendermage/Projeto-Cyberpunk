@@ -238,7 +238,7 @@ Cada item mostra o livro e a página de onde veio, para você conferir na fonte.
 
 <sub>Projeto feito por fã, sem fins lucrativos e sem ligação com a R. Talsorian Games ou a CD PROJEKT RED.<br>Cyberpunk, Cyberpunk RED e Cyberpunk 2020 são marcas dos seus donos. Use junto com os seus livros.</sub>
 
-<sub>Quer mexer no código? Veja o [guia técnico](docs/DESENVOLVIMENTO.md).</sub>
+<sub>Quer mexer no código? Veja o [guia técnico](docs/DESENVOLVIMENTO.md) e a [lista de funcionalidades por tela](docs/FUNCIONALIDADES.md), com o que ainda dá para melhorar segundo os livros.</sub>
 
 `> NIGHT CITY STILL HAS A FUTURE_`
 

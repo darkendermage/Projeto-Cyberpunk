@@ -457,6 +457,16 @@
       "id": "Medtech",
       "ability": {
         "name": "Medicine", "page": 149, "source": "CP:R p.149–150",
+        "split": {
+          "source": "CP:R p.149–150",
+          "keys": [
+            { "id": "surgery", "label": "Surgery", "labelPt": "Surgery" },
+            { "id": "pharmaceuticals", "label": "Medical Tech (Pharmaceuticals)", "labelPt": "Medical Tech (Pharmaceuticals)" },
+            { "id": "cryosystem", "label": "Medical Tech (Cryosystem Operation)", "labelPt": "Medical Tech (Cryosystem Operation)" }
+          ],
+          "max": "rank",
+          "keyMax": { "surgery": 5, "pharmaceuticals": 5, "cryosystem": 5 }
+        },
         "summary": "A cada Rank, 1 ponto numa de três especialidades. Libera usos médicos exclusivos do Medtech, como instalar cyberware, Bodysculpting e terapia (p.226).",
         "points": [
           "Surgery: cada ponto dá 2 níveis na perícia Surgery (máx. 10), usada nas Critical Injuries mais graves e para implantar cyberware.",
@@ -1321,6 +1331,1852 @@
         { "id": "beaverville-mcmansion", "label": "Corporate Beaverville McMansion", "rent": null, "buy": 500000, "corporate": true }
       ]
     },
-    "lifestyleGraceDays": { "value": 7, "source": "CP:R p.377 (If you don't pay for your lifestyle at the start of a month, you have one week to do so before you roll a Death Save at the start of each day you don't)" }
+    "lifestyleGraceDays": { "value": 7, "source": "CP:R p.377 (If you don't pay for your lifestyle at the start of a month, you have one week to do so before you roll a Death Save at the start of each day you don't)" },
+    "hustle": {
+      "source": "CP:R p.381 (Whenever you have a full seven days free... you can work to earn a little eb. The amount you are paid is dependent on your Role, your Role Ability Rank, and the outcome of rolling 1d6)",
+      "days": 7,
+      "die": 6,
+      "bands": [
+        {
+          "min": 1,
+          "max": 4
+        },
+        {
+          "min": 5,
+          "max": 7
+        },
+        {
+          "min": 8,
+          "max": 10
+        }
+      ],
+      "note": "Um Hustle por semana livre. Multiclasse: o jogador escolhe por qual Role trabalha. O resultado pode virar cena de roleplay.",
+      "roles": [
+        {
+          "role": "Rockerboy",
+          "source": "CP:R p.382 (Rockerboy Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Tocou num show pequeno do bairro.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Nenhum show ou trabalho nesta semana.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Tocou num show grande para um Corporativo rico ou uma Personalidade Local.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Recebeu royalties do seu último download no Data Pool.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Abriu o show de uma banda famosa.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Uma aparição pessoal rendeu um bom cachê.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Solo",
+          "source": "CP:R p.382 (Solo Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Guarda-costas de cliente de baixo nível.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Guarda-costas de cliente de alto nível.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Assassinato ou extração difícil.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Contratado como capanga por um Fixer, Corp ou Gangue.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Chamou atenção demais e teve que ficar na moita.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Serviço básico de cobrador ou matador para uma Corp local.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Netrunner",
+          "source": "CP:R p.382 (Netrunner Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Invadiu um sistema pequeno e vendeu os dados.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Invadiu um grande sistema Corporativo e vendeu os dados.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Se distraiu e não hackeou nada nesta semana.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Achou um cache de dados valioso num sistema abandonado e vendeu.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Derrubou um grande sistema com ransomware e foi pago para desinstalar.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Sabotou ou desativou um grande sistema para um cliente sem rosto.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Tech",
+          "source": "CP:R p.383 (Tech Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Nenhum trabalho nesta semana.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Reconstruiu tecnologia recolhida na Combat Zone.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Ajudou um cliente a invadir um lugar ou instalou sistemas de segurança para um cliente.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Fez modificações ou consertos em cybertech.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Fez modificações ou consertos em armas.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Sabotou ou desativou algo para um cliente.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Medtech",
+          "source": "CP:R p.383 (Medtech Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Remendou alguém depois de um tiroteio.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Vendeu cyberware de um caso médico que \"não deu certo\".",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Deu apoio à Trauma Team quando eles estavam sobrecarregados.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Fez um pouco de \"clínica gratuita\" para os locais. Boa vontade não enche barriga.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Fez um grande procedimento médico para um cliente muito endinheirado.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Criou e entregou remédios ou drogas de rua para um cliente.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Media",
+          "source": "CP:R p.383 (Media Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Escreveu uma denúncia sobre um tema importante e fez uma grande venda.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Escreveu uma matéria \"puxa-saco\" popular que rendeu atenção e algum dinheiro.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Escreveu anúncios chatos para pagar as contas.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Revelou uma grande história que rendeu alguns inimigos e algum dinheiro.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Nenhuma boa história ou pista nesta semana.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Escreveu uma denúncia que escancarou um tema importante.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Lawman",
+          "source": "CP:R p.384 (Lawman Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Fez algumas prisões menores, o de sempre.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Ganhou uma recompensa de um cidadão agradecido. Ou foi suborno?",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Uma batida deu errado e saiu do seu salário.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Nada de mais nesta semana. Recebeu o salário e só.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Fez uma grande apreensão de drogas ou contrabando e ganhou bônus do chefe.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Derrubou uma gangue grande e levou parte de um bônus de \"apreensão civil\".",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Exec",
+          "source": "CP:R p.384 (Exec Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Teve um sucesso moderado num projeto e ganhou bônus.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Nada de mais aconteceu e a Corporação não se impressionou. Perdeu um bônus.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Recebeu o salário e só.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Conseguiu podres de um rival e usou para levar um bônus.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Fez um grande sucesso num projeto e ganhou bônus da Matriz.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Eliminou um alvo legítimo que ameaçava um trabalho e ficou com o financiamento dele.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Fixer",
+          "source": "CP:R p.384 (Fixer Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Passou informações a um Media em troca de um bom suborno.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Arrumou um bom show para um Rocker pela sua taxa de 12%.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Ajudou um cliente a achar um item que ele queria e levou uma parte.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "O negócio deu errado; você está na moita até a poeira baixar.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Arrumou um \"trabalho\" lucrativo para um Solo ou Netrunner e levou sua taxa de agência.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Trouxe um item raro, ilegal ou muito difícil de achar para um cliente.",
+              "pay": [
+                300,
+                500,
+                800
+              ]
+            }
+          ]
+        },
+        {
+          "role": "Nomad",
+          "source": "CP:R p.385 (Nomad Hustle)",
+          "rows": [
+            {
+              "roll": 1,
+              "text": "Fez uma entrega legal.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 2,
+              "text": "Protegeu uma carga.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 3,
+              "text": "Contrabandeou uma carga pequena.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 4,
+              "text": "Contrabandeou uma carga enorme.",
+              "pay": [
+                200,
+                300,
+                600
+              ]
+            },
+            {
+              "roll": 5,
+              "text": "Levou um cliente em segurança ao destino.",
+              "pay": [
+                100,
+                200,
+                500
+              ]
+            },
+            {
+              "roll": 6,
+              "text": "Não achou trabalho nesta semana, legal ou não.",
+              "pay": [
+                0,
+                100,
+                300
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  "roleAbilities": {
+    "clock": {
+      "roundSeconds": {
+        "value": 3,
+        "source": "CP:R p.126 (one Round is also approximately 3 seconds long)"
+      }
+    },
+    "rockerboy": {
+      "source": "CP:R p.144–145",
+      "dvs": {
+        "single": 8,
+        "small": 10,
+        "huge": 12
+      },
+      "favorLockDays": {
+        "value": 7,
+        "source": "CP:R p.144 (If they fail, the Rockerboy can't ask for the same favor again from those fans for a week)"
+      },
+      "note": "Só funciona com fãs e fora de combate. Quem já não gosta de você não vira fã. O Mestre decide se alguém já é fã e se o favor cabe no seu Rank.",
+      "bands": [
+        {
+          "min": 1,
+          "max": 2,
+          "venue": "Clubes pequenos do bairro",
+          "single": "Um favor pequeno: pagar uma bebida ou refeição, dar uma carona.",
+          "small": "Até 6 fãs pedem autógrafos e lembranças e param você na rua para fazer amizade.",
+          "huge": "Ainda não existe multidão de fãs.",
+          "hugeImpossible": true
+        },
+        {
+          "min": 3,
+          "max": 4,
+          "venue": "Clubes conhecidos",
+          "single": "Um favor grande: dormir com você, falar bem de você etc.",
+          "small": "Até 6 fãs andam com você e trazem bebida, drogas e outras festas.",
+          "huge": "Seguidores fortes na região; compram suas músicas e produtos."
+        },
+        {
+          "min": 5,
+          "max": 6,
+          "venue": "Clubes grandes e importantes",
+          "single": "O fã comete um crime pequeno por você: furtar, ajudar numa briga.",
+          "small": "Até 6 fãs viram sua \"turma\" pessoal e cuidam das suas necessidades.",
+          "huge": "Fãs por toda a cidade e cidades vizinhas, leais, fazem favores grandes em troca de atenção."
+        },
+        {
+          "min": 7,
+          "max": 8,
+          "venue": "Salas de concerto pequenas, transmissão local",
+          "single": "O fã arrisca a vida por você sem perguntar.",
+          "small": "Até 6 fãs cometem um crime pequeno por você.",
+          "huge": "Fãs fanáticos: brigam com fãs rivais, mantêm redes de informação e se unem para ajudar."
+        },
+        {
+          "min": 9,
+          "max": 9,
+          "venue": "Salas de concerto grandes, transmissão nacional",
+          "single": "O fã comete um crime grave por você: roubar algo caro, espancar alguém.",
+          "small": "Até 6 fãs cometem um crime grave por você.",
+          "huge": "Seguidores de seita: fazem quebra-quebra, destroem propriedade e até matam por você."
+        },
+        {
+          "min": 10,
+          "max": 10,
+          "venue": "Estádios enormes ou transmissão internacional",
+          "single": "O fã se sacrifica por você sem perguntar.",
+          "small": "Até 6 fãs arriscam a vida como sua proteção pessoal.",
+          "huge": "Seguidores no mundo todo, quase um exército particular."
+        }
+      ]
+    },
+    "media": {
+      "source": "CP:R p.151–153",
+      "rumorChecksPerWeek": {
+        "value": 2,
+        "source": "CP:R p.151 (at least twice per week the GM will secretly roll Your Credibility Rank + 1d10)"
+      },
+      "rumors": [
+        {
+          "id": "vague",
+          "label": "Boato vago",
+          "passive": 7,
+          "active": 13,
+          "text": "O mínimo para começar a investigar."
+        },
+        {
+          "id": "typical",
+          "label": "Boato típico",
+          "passive": 9,
+          "active": 15,
+          "text": "Diz para onde ir em seguida na investigação."
+        },
+        {
+          "id": "substantial",
+          "label": "Boato substancial",
+          "passive": 11,
+          "active": 17,
+          "text": "Como o típico, com nomes, lugares e horários."
+        },
+        {
+          "id": "detailed",
+          "label": "Boato detalhado",
+          "passive": 13,
+          "active": 21,
+          "text": "Como o substancial, com algo que pode virar prova numa matéria."
+        }
+      ],
+      "evidence": {
+        "easy": 1,
+        "many": 2,
+        "manyOver": 4,
+        "source": "CP:R p.152 (a single piece of verifiable evidence... 1 higher; more than 4 distinct verifiable pieces... 2 higher; LUCK can never be spent on a Believability Check)"
+      },
+      "bands": [
+        {
+          "min": 1,
+          "max": 2,
+          "believability": 2,
+          "access": "Chefe local, líder de gangue, liderança do bairro",
+          "audience": "O bairro onde você está.",
+          "impact": "Mudança pequena; bandidos menores se assustam e mudam um pouco."
+        },
+        {
+          "min": 3,
+          "max": 4,
+          "believability": 3,
+          "access": "Chefe de gangue da cidade, político menor, Exec corporativo, figura conhecida do bairro",
+          "audience": "Colaborador conhecido do screamsheet ou Data Pool local.",
+          "impact": "Efeito direto: bandidos locais presos ou tirados do poder."
+        },
+        {
+          "min": 5,
+          "max": 6,
+          "believability": 4,
+          "access": "Grande figura da cidade, político da cidade, celebridade local",
+          "audience": "A cidade inteira; colunista regular.",
+          "impact": "Muda a cidade; bandidos maiores caem, leis locais podem passar."
+        },
+        {
+          "min": 7,
+          "max": 8,
+          "believability": 5,
+          "access": "Presidente de corp local, prefeito, celebridade da cidade",
+          "audience": "O estado inteiro; você é uma celebridade menor.",
+          "impact": "Muda várias cidades; corps médias ou governos podem cair."
+        },
+        {
+          "min": 9,
+          "max": 9,
+          "believability": 6,
+          "access": "Chefe de divisão corporativa, político estadual, celebridade conhecida",
+          "audience": "Conhecido no país, em noticiários nacionais.",
+          "impact": "Muda uma nação; grandes corps ou governos locais podem cair."
+        },
+        {
+          "min": 10,
+          "max": 10,
+          "believability": 7,
+          "access": "Líder mundial, chefe de grande corporação, celebridade mundial",
+          "audience": "Conhecido no mundo todo.",
+          "impact": "Muda o mundo; Megacorps e governos podem cair."
+        }
+      ]
+    },
+    "exec": {
+      "source": "CP:R p.153–157",
+      "suit": {
+        "rank": 1,
+        "slugs": [
+          "roupa-businesswear-jacket",
+          "roupa-businesswear-top",
+          "roupa-businesswear-bottoms",
+          "roupa-businesswear-footwear"
+        ],
+        "source": "CP:R p.153 (Signing Bonus)"
+      },
+      "housing": [
+        {
+          "rank": 2,
+          "options": [
+            "corporate-conapt"
+          ],
+          "source": "CP:R p.153 (Corporate Housing: Corporate Conapt without Rent)"
+        },
+        {
+          "rank": 7,
+          "options": [
+            "beaverville-house"
+          ],
+          "source": "CP:R p.153 (Rank 7: Beaverville House)"
+        },
+        {
+          "rank": 10,
+          "options": [
+            "beaverville-mcmansion",
+            "luxury-penthouse"
+          ],
+          "source": "CP:R p.153 (Rank 10: Beaverville McMansion or Luxury Penthouse)"
+        }
+      ],
+      "traumaTeam": [
+        {
+          "rank": 6,
+          "plan": "Silver",
+          "source": "CP:R p.153 (Corporate Health Insurance: Trauma Team Silver)"
+        },
+        {
+          "rank": 8,
+          "plan": "Executive",
+          "source": "CP:R p.153 (Rank 8: Trauma Team Executive)"
+        }
+      ],
+      "teamSlots": [
+        {
+          "rank": 3,
+          "count": 1
+        },
+        {
+          "rank": 5,
+          "count": 2
+        },
+        {
+          "rank": 9,
+          "count": 3
+        }
+      ],
+      "replacementFee": {
+        "value": 200,
+        "source": "CP:R p.154 (cost the Exec an additional 200eb in \"hiring fees\")"
+      },
+      "loyaltyCap": {
+        "value": 10,
+        "source": "CP:R p.154 (Loyalty caps at maximum of 10 between game sessions)"
+      },
+      "startingLoyalty": {
+        "value": "1d6+1",
+        "source": "CP:R p.155"
+      },
+      "armorRule": "Team Members só usam Light Armorjack (política da empresa).",
+      "gains": [
+        {
+          "id": "compliment",
+          "label": "Elogiar o trabalho (perde efeito se usado demais na semana)",
+          "value": 1
+        },
+        {
+          "id": "bonus",
+          "label": "Bônus ou vantagem de 200eb ou mais",
+          "value": 4
+        },
+        {
+          "id": "support",
+          "label": "Defender contra a gerência",
+          "value": 4
+        },
+        {
+          "id": "cut",
+          "label": "Dar 20% do seu pagamento de um trabalho",
+          "value": 6
+        },
+        {
+          "id": "pto",
+          "label": "Folga remunerada (uma sessão inteira)",
+          "value": 6
+        },
+        {
+          "id": "risk",
+          "label": "Arriscar o próprio corpo pelo membro",
+          "value": 8
+        }
+      ],
+      "losses": [
+        {
+          "id": "berate",
+          "label": "Dar bronca no membro ou no trabalho dele",
+          "value": -2
+        },
+        {
+          "id": "ignore",
+          "label": "Ignorar a contribuição ou esquecer o aniversário",
+          "value": -4
+        },
+        {
+          "id": "promise",
+          "label": "Não cumprir bônus prometido",
+          "value": -6
+        },
+        {
+          "id": "bus",
+          "label": "Jogar o membro aos leões da gerência",
+          "value": -6
+        },
+        {
+          "id": "abandon",
+          "label": "Abandonar o membro sob fogo",
+          "value": -8
+        }
+      ],
+      "noGainLoss": {
+        "value": -1,
+        "source": "CP:R p.154 (Gain no Loyalty with Team Member during an entire game session: -1)"
+      },
+      "jobs": [
+        {
+          "id": "bodyguard",
+          "label": "Company Bodyguard",
+          "cover": "Acompanhante, personal trainer",
+          "job": "Proteger o Exec em situações perigosas.",
+          "stats": [
+            {
+              "INT": 3,
+              "REF": 7,
+              "DEX": 7,
+              "TECH": 4,
+              "COOL": 7,
+              "WILL": 6,
+              "MOVE": 4,
+              "BODY": 8,
+              "EMP": 4
+            },
+            {
+              "INT": 5,
+              "REF": 8,
+              "DEX": 6,
+              "TECH": 2,
+              "COOL": 7,
+              "WILL": 8,
+              "MOVE": 4,
+              "BODY": 8,
+              "EMP": 2
+            },
+            {
+              "INT": 4,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 3,
+              "COOL": 7,
+              "WILL": 8,
+              "MOVE": 6,
+              "BODY": 6,
+              "EMP": 3
+            },
+            {
+              "INT": 4,
+              "REF": 7,
+              "DEX": 8,
+              "TECH": 4,
+              "COOL": 7,
+              "WILL": 7,
+              "MOVE": 4,
+              "BODY": 7,
+              "EMP": 2
+            },
+            {
+              "INT": 3,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 2,
+              "COOL": 8,
+              "WILL": 7,
+              "MOVE": 4,
+              "BODY": 6,
+              "EMP": 7
+            },
+            {
+              "INT": 5,
+              "REF": 7,
+              "DEX": 7,
+              "TECH": 2,
+              "COOL": 7,
+              "WILL": 6,
+              "MOVE": 5,
+              "BODY": 7,
+              "EMP": 4
+            }
+          ],
+          "skills": {
+            "2": [
+              "Concentration",
+              "Conversation",
+              "Education",
+              "First Aid",
+              "Human Perception",
+              "Language (Streetslang)",
+              "Local Expert (Your Home)",
+              "Persuasion",
+              "Stealth"
+            ],
+            "4": [
+              "Athletics",
+              "Evasion",
+              "Interrogation",
+              "Perception",
+              "Resist Torture/Drugs",
+              "Tactics"
+            ],
+            "6": [
+              "Handgun",
+              "Brawling"
+            ]
+          },
+          "cyberware": [
+            "Enhanced Antibodies",
+            "Subdermal Armor (SP11)",
+            "Cyberaudio Suite",
+            "Internal Agent",
+            "Homing Tracer"
+          ],
+          "gear": [
+            "Agent",
+            "Light Armorjack (SP11)",
+            "Very Heavy Pistol",
+            "Basic VH Pistol Ammo x50"
+          ],
+          "weapons": [
+            "very-heavy-pistol"
+          ],
+          "sp": 11,
+          "source": "CP:R p.155"
+        },
+        {
+          "id": "covert",
+          "label": "Company Covert Operative",
+          "cover": "Assistente pessoal, estilista",
+          "job": "Fazer o trabalho sujo pelo Exec.",
+          "stats": [
+            {
+              "INT": 4,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 4,
+              "COOL": 6,
+              "WILL": 8,
+              "MOVE": 5,
+              "BODY": 7,
+              "EMP": 3
+            },
+            {
+              "INT": 3,
+              "REF": 8,
+              "DEX": 6,
+              "TECH": 2,
+              "COOL": 8,
+              "WILL": 6,
+              "MOVE": 6,
+              "BODY": 6,
+              "EMP": 5
+            },
+            {
+              "INT": 6,
+              "REF": 7,
+              "DEX": 5,
+              "TECH": 5,
+              "COOL": 7,
+              "WILL": 6,
+              "MOVE": 3,
+              "BODY": 7,
+              "EMP": 4
+            },
+            {
+              "INT": 5,
+              "REF": 6,
+              "DEX": 5,
+              "TECH": 3,
+              "COOL": 6,
+              "WILL": 8,
+              "MOVE": 7,
+              "BODY": 6,
+              "EMP": 4
+            },
+            {
+              "INT": 3,
+              "REF": 8,
+              "DEX": 4,
+              "TECH": 4,
+              "COOL": 8,
+              "WILL": 7,
+              "MOVE": 4,
+              "BODY": 8,
+              "EMP": 4
+            },
+            {
+              "INT": 5,
+              "REF": 8,
+              "DEX": 3,
+              "TECH": 7,
+              "COOL": 7,
+              "WILL": 8,
+              "MOVE": 3,
+              "BODY": 6,
+              "EMP": 3
+            }
+          ],
+          "skills": {
+            "2": [
+              "Athletics",
+              "Brawling",
+              "Concentration",
+              "Conversation",
+              "Education",
+              "First Aid",
+              "Language (Streetslang)",
+              "Local Expert (Your Home)",
+              "Perception",
+              "Persuasion"
+            ],
+            "4": [
+              "Bribery",
+              "Bureaucracy",
+              "Business",
+              "Evasion",
+              "Human Perception",
+              "Pick Lock",
+              "Streetwise",
+              "Trading",
+              "Wardrobe & Style"
+            ],
+            "6": [
+              "Handgun",
+              "Stealth"
+            ]
+          },
+          "cyberware": [
+            "Cybereyes (Low Light/Infrared/UV, Color Shift)",
+            "Cyberarm (Grapple Hand, Popup Ranged Weapon: Very Heavy Pistol)",
+            "Realskinn Covering"
+          ],
+          "gear": [
+            "Agent",
+            "Light Armorjack (SP11)",
+            "Very Heavy Pistol",
+            "Basic VH Pistol Ammo x50"
+          ],
+          "weapons": [
+            "very-heavy-pistol"
+          ],
+          "sp": 11,
+          "source": "CP:R p.155–156"
+        },
+        {
+          "id": "driver",
+          "label": "Company Driver",
+          "cover": "Manobrista, motorista particular",
+          "job": "Dirige, pilota e cuida dos veículos da equipe.",
+          "stats": [
+            {
+              "INT": 5,
+              "REF": 8,
+              "DEX": 6,
+              "TECH": 4,
+              "COOL": 6,
+              "WILL": 5,
+              "MOVE": 6,
+              "BODY": 5,
+              "EMP": 5
+            },
+            {
+              "INT": 5,
+              "REF": 7,
+              "DEX": 7,
+              "TECH": 5,
+              "COOL": 5,
+              "WILL": 7,
+              "MOVE": 4,
+              "BODY": 7,
+              "EMP": 3
+            },
+            {
+              "INT": 6,
+              "REF": 8,
+              "DEX": 8,
+              "TECH": 4,
+              "COOL": 7,
+              "WILL": 4,
+              "MOVE": 5,
+              "BODY": 6,
+              "EMP": 2
+            },
+            {
+              "INT": 8,
+              "REF": 7,
+              "DEX": 4,
+              "TECH": 5,
+              "COOL": 4,
+              "WILL": 7,
+              "MOVE": 5,
+              "BODY": 6,
+              "EMP": 4
+            },
+            {
+              "INT": 7,
+              "REF": 8,
+              "DEX": 3,
+              "TECH": 5,
+              "COOL": 7,
+              "WILL": 6,
+              "MOVE": 4,
+              "BODY": 6,
+              "EMP": 4
+            },
+            {
+              "INT": 6,
+              "REF": 8,
+              "DEX": 6,
+              "TECH": 6,
+              "COOL": 8,
+              "WILL": 5,
+              "MOVE": 3,
+              "BODY": 5,
+              "EMP": 3
+            }
+          ],
+          "skills": {
+            "2": [
+              "Athletics",
+              "Concentration",
+              "Conversation",
+              "Education",
+              "First Aid",
+              "Human Perception",
+              "Language (Streetslang)",
+              "Local Expert (Your Home)",
+              "Perception",
+              "Persuasion"
+            ],
+            "4": [
+              "Brawling",
+              "Endurance",
+              "Evasion",
+              "Land Vehicle Tech",
+              "Pilot Air Vehicle",
+              "Pilot Sea Vehicle",
+              "Sea Vehicle Tech",
+              "Stealth",
+              "Tracking"
+            ],
+            "6": [
+              "Drive Land Vehicle",
+              "Handgun"
+            ]
+          },
+          "cyberware": [
+            "Radar/Sonar Implant",
+            "Cyberaudio Suite",
+            "Internal Agent",
+            "Homing Tracer",
+            "Radar Detector"
+          ],
+          "gear": [
+            "Light Armorjack (SP11)",
+            "Very Heavy Pistol",
+            "Compact Groundcar (Seating Upgrade)",
+            "Basic VH Pistol Ammo x50"
+          ],
+          "weapons": [
+            "very-heavy-pistol"
+          ],
+          "sp": 11,
+          "source": "CP:R p.156"
+        },
+        {
+          "id": "netrunner",
+          "label": "Company Netrunner",
+          "cover": "Engenheiro de TI, pesquisador",
+          "job": "Netrunning e coleta de informação.",
+          "stats": [
+            {
+              "INT": 6,
+              "REF": 7,
+              "DEX": 8,
+              "TECH": 7,
+              "COOL": 5,
+              "WILL": 4,
+              "MOVE": 5,
+              "BODY": 5,
+              "EMP": 3
+            },
+            {
+              "INT": 7,
+              "REF": 8,
+              "DEX": 4,
+              "TECH": 6,
+              "COOL": 8,
+              "WILL": 3,
+              "MOVE": 4,
+              "BODY": 6,
+              "EMP": 4
+            },
+            {
+              "INT": 5,
+              "REF": 6,
+              "DEX": 8,
+              "TECH": 8,
+              "COOL": 6,
+              "WILL": 6,
+              "MOVE": 4,
+              "BODY": 4,
+              "EMP": 3
+            },
+            {
+              "INT": 7,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 6,
+              "COOL": 4,
+              "WILL": 4,
+              "MOVE": 6,
+              "BODY": 5,
+              "EMP": 5
+            },
+            {
+              "INT": 5,
+              "REF": 8,
+              "DEX": 8,
+              "TECH": 5,
+              "COOL": 5,
+              "WILL": 3,
+              "MOVE": 6,
+              "BODY": 4,
+              "EMP": 6
+            },
+            {
+              "INT": 8,
+              "REF": 7,
+              "DEX": 6,
+              "TECH": 6,
+              "COOL": 4,
+              "WILL": 7,
+              "MOVE": 4,
+              "BODY": 4,
+              "EMP": 4
+            }
+          ],
+          "skills": {
+            "2": [
+              "Interface",
+              "Athletics",
+              "Brawling",
+              "Concentration",
+              "Conversation",
+              "Evasion",
+              "First Aid",
+              "Human Perception",
+              "Language (Streetslang)",
+              "Local Expert (Your Home)",
+              "Perception",
+              "Persuasion"
+            ],
+            "4": [
+              "Basic Tech",
+              "Cryptography",
+              "Cybertech",
+              "Education",
+              "Electronics/Security Tech",
+              "Forgery",
+              "Library Search",
+              "Handgun",
+              "Stealth"
+            ]
+          },
+          "cyberware": [
+            "Neural Link",
+            "Chipware Socket",
+            "Pain Editor",
+            "Interface Plugs",
+            "Cybereyes (Virtuality)"
+          ],
+          "gear": [
+            "Agent",
+            "Light Armorjack (SP11)",
+            "Cyberdeck (7 slots: Sword, Sword, Killer, Worm, Worm, Armor)",
+            "Very Heavy Pistol",
+            "Basic VH Pistol Ammo x50"
+          ],
+          "weapons": [
+            "very-heavy-pistol"
+          ],
+          "sp": 11,
+          "source": "CP:R p.156–157"
+        },
+        {
+          "id": "technician",
+          "label": "Company Technician",
+          "cover": "Engenheiro de TI, estagiário",
+          "job": "Conserta o equipamento e as armas da equipe.",
+          "stats": [
+            {
+              "INT": 8,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 7,
+              "COOL": 3,
+              "WILL": 4,
+              "MOVE": 4,
+              "BODY": 5,
+              "EMP": 6
+            },
+            {
+              "INT": 8,
+              "REF": 7,
+              "DEX": 6,
+              "TECH": 8,
+              "COOL": 3,
+              "WILL": 5,
+              "MOVE": 5,
+              "BODY": 4,
+              "EMP": 4
+            },
+            {
+              "INT": 8,
+              "REF": 6,
+              "DEX": 5,
+              "TECH": 8,
+              "COOL": 4,
+              "WILL": 3,
+              "MOVE": 3,
+              "BODY": 7,
+              "EMP": 6
+            },
+            {
+              "INT": 8,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 7,
+              "COOL": 4,
+              "WILL": 4,
+              "MOVE": 4,
+              "BODY": 5,
+              "EMP": 5
+            },
+            {
+              "INT": 7,
+              "REF": 7,
+              "DEX": 3,
+              "TECH": 7,
+              "COOL": 5,
+              "WILL": 3,
+              "MOVE": 6,
+              "BODY": 6,
+              "EMP": 3
+            },
+            {
+              "INT": 7,
+              "REF": 8,
+              "DEX": 5,
+              "TECH": 8,
+              "COOL": 6,
+              "WILL": 3,
+              "MOVE": 3,
+              "BODY": 5,
+              "EMP": 5
+            }
+          ],
+          "skills": {
+            "2": [
+              "Athletics",
+              "Brawling",
+              "Concentration",
+              "Conversation",
+              "Evasion",
+              "First Aid",
+              "Human Perception",
+              "Language (Streetslang)",
+              "Local Expert (Your Home)",
+              "Perception",
+              "Persuasion",
+              "Stealth"
+            ],
+            "4": [
+              "Education",
+              "Handgun",
+              "Weaponstech"
+            ],
+            "6": [
+              "Basic Tech",
+              "Cybertech",
+              "Electronics/Security Tech"
+            ]
+          },
+          "cyberware": [
+            "Tool Hand",
+            "Cyberaudio Suite",
+            "Internal Agent",
+            "Bug Detector",
+            "Audio Recorder"
+          ],
+          "gear": [
+            "Light Armorjack (SP11)",
+            "Very Heavy Pistol",
+            "Basic VH Pistol Ammo x50"
+          ],
+          "weapons": [
+            "very-heavy-pistol"
+          ],
+          "sp": 11,
+          "source": "CP:R p.157"
+        }
+      ]
+    },
+    "lawman": {
+      "source": "CP:R p.158–159",
+      "note": "Ação no combate: d10 igual ou abaixo do Rank para alguém responder; 1d6 Rodadas para chegar; um 6 traz o nível acima (no Rank 10, dois grupos). Reforço não esquiva de balas. Abusar disso tem consequências com o chefe.",
+      "initiativeRef": {
+        "value": 7,
+        "complementary": true,
+        "note": "O livro não dá REF ao reforço: a iniciativa usa REF 7 (sem esquiva de balas, que pede REF 8)."
+      },
+      "tiers": [
+        {
+          "min": 1,
+          "max": 2,
+          "name": "Corporate Security",
+          "count": 4,
+          "combatNumber": 8,
+          "sp": 7,
+          "hp": 20,
+          "moveBody": 4,
+          "weapons": [
+            "heavy-pistol"
+          ],
+          "text": "Quatro seguranças particulares, a pé, com Heavy Pistols e Kevlar."
+        },
+        {
+          "min": 3,
+          "max": 4,
+          "name": "Local Beat Cops",
+          "count": 4,
+          "combatNumber": 10,
+          "sp": 7,
+          "hp": 25,
+          "moveBody": 5,
+          "weapons": [
+            "heavy-pistol"
+          ],
+          "text": "Quatro policiais de ronda em dois Compact Groundcars, Heavy Pistols e Kevlar."
+        },
+        {
+          "min": 5,
+          "max": 7,
+          "name": "Sheriff's Department",
+          "count": 2,
+          "combatNumber": 14,
+          "sp": 13,
+          "hp": 35,
+          "moveBody": 4,
+          "weapons": [
+            "heavy-pistol",
+            "assault-rifle-padrao"
+          ],
+          "text": "Dois \"County Mounties\" num High Performance Groundcar, Heavy Pistols e Assault Rifles, Heavy Armorjack."
+        },
+        {
+          "min": 8,
+          "max": 8,
+          "name": "Recovery Zone Marshal",
+          "count": 1,
+          "combatNumber": 16,
+          "sp": 15,
+          "hp": 50,
+          "moveBody": 6,
+          "weapons": [
+            "very-heavy-pistol",
+            "assault-rifle-padrao",
+            "grenade-launcher-padrao"
+          ],
+          "text": "Um marshal solitário numa Superbike, Very Heavy Pistol, Assault Rifle e Grenade Launcher, Flak."
+        },
+        {
+          "min": 9,
+          "max": 9,
+          "name": "C-SWAT",
+          "count": 2,
+          "combatNumber": 15,
+          "sp": 18,
+          "hp": 35,
+          "moveBody": 4,
+          "weapons": [
+            "assault-rifle-padrao",
+            "rocket-launcher-padrao"
+          ],
+          "text": "Dois pesados do Psycho Squad chegando de AV-4, Assault Rifles e Rocket Launchers, Metalgear."
+        },
+        {
+          "min": 10,
+          "max": 10,
+          "name": "National Law Enforcement / Interpol / FBI / Netwatch",
+          "count": 2,
+          "combatNumber": 14,
+          "sp": 11,
+          "hp": 35,
+          "moveBody": 6,
+          "weapons": [
+            "very-heavy-pistol",
+            "assault-rifle-padrao"
+          ],
+          "text": "Dupla de agentes de AV-4, Very Heavy Pistols e Assault Rifles, Light Armorjack. Ficam para investigar e a mesma dupla volta até o caso fechar."
+        }
+      ]
+    },
+    "fixer": {
+      "source": "CP:R p.159–161",
+      "nightMarket": {
+        "rank": 5,
+        "midnightRank": 9,
+        "days": 30,
+        "source": "CP:R p.160 (Once per month... set up a Night Market) e p.161 (Rank 9: Midnight Market)"
+      },
+      "bands": [
+        {
+          "min": 1,
+          "max": 2,
+          "reach": "Everyday",
+          "cultures": 0,
+          "languages": 0,
+          "contacts": "Chefe local, líder de gangue, liderança do bairro",
+          "reachText": "Sempre consegue itens Cheap e Everyday, peça por peça.",
+          "haggle": "10% a mais ou a menos que o preço de mercado.",
+          "grease": "Conhece os costumes do seu bairro e de todas as gangues locais."
+        },
+        {
+          "min": 3,
+          "max": 4,
+          "reach": "Expensive",
+          "cultures": 1,
+          "languages": 1,
+          "contacts": "Chefe de gangue da cidade, político menor, Exec corporativo, figura do bairro",
+          "reachText": "Sempre consegue até Expensive, peça por peça.",
+          "haggle": "Comprando 5 iguais, leva mais 1 de graça.",
+          "grease": "Mais 1 cultura e 1 idioma dela no nível 4."
+        },
+        {
+          "min": 5,
+          "max": 6,
+          "reach": "Expensive",
+          "cultures": 3,
+          "languages": 3,
+          "contacts": "Grande figura da cidade, político da cidade, celebridade do bairro",
+          "reachText": "Uma vez por mês organiza um Night Market com outros Fixers; dentro dele consegue até Super Luxury.",
+          "haggle": "Negocia o pagamento por pessoa de um trabalho em até +20%.",
+          "grease": "3 culturas no total, com um idioma de cada no nível 4."
+        },
+        {
+          "min": 7,
+          "max": 8,
+          "reach": "VeryExpensive",
+          "cultures": 6,
+          "languages": 6,
+          "contacts": "Presidente de corp local, prefeito, celebridade local",
+          "reachText": "Sempre consegue até Very Expensive, peça por peça.",
+          "haggle": "Luxury ou Super Luxury: metade agora e metade em um mês.",
+          "grease": "6 culturas no total, com um idioma de cada no nível 4."
+        },
+        {
+          "min": 9,
+          "max": 9,
+          "reach": "Luxury",
+          "cultures": 6,
+          "languages": 6,
+          "contacts": "Chefe de divisão corporativa, político estadual ou de zona, celebridade conhecida",
+          "reachText": "Sempre consegue até Luxury; o Night Market pode ter um Midnight Market.",
+          "haggle": "20% a mais ou a menos que o preço de mercado.",
+          "grease": "Também se mistura com agências corporativas e de governo."
+        },
+        {
+          "min": 10,
+          "max": 10,
+          "reach": "SuperLuxury",
+          "cultures": 6,
+          "languages": 6,
+          "contacts": "Líder mundial, chefe de grande corporação, celebridade mundial",
+          "reachText": "Sempre consegue até Super Luxury, peça por peça.",
+          "haggle": "Dobra o pagamento por pessoa de um trabalho perigoso.",
+          "grease": "Entra em quase qualquer grupo, até sociedades secretas e seitas."
+        }
+      ]
+    },
+    "medtech": {
+      "source": "CP:R p.149–150",
+      "synthesis": {
+        "dv": 13,
+        "cost": 200,
+        "hours": 1,
+        "source": "CP:R p.149 (DV13 Medical Tech Check... doses from 200eb of materials equal to their Medical Tech Skill in 1 hour)"
+      },
+      "surgeryPerPoint": 2,
+      "pharmaceuticals": [
+        {
+          "id": "antibiotic",
+          "name": "Antibiotic",
+          "effect": "Quem já começou a cura natural recupera +2 HP por dia durante uma semana. Um por vez.",
+          "duration": 604800,
+          "cooldown": null
+        },
+        {
+          "id": "rapidetox",
+          "name": "Rapidetox",
+          "effect": "Elimina na hora os efeitos de droga, veneno ou intoxicante.",
+          "duration": null,
+          "cooldown": null
+        },
+        {
+          "id": "speedheal",
+          "name": "Speedheal",
+          "effect": "Fora de Mortally Wounded, cura na hora HP igual a BODY + WILL. Uma vez por dia.",
+          "duration": null,
+          "cooldown": 86400
+        },
+        {
+          "id": "stim",
+          "name": "Stim",
+          "effect": "Ignora as penalidades de Seriously Wounded por uma hora. Uma vez por dia.",
+          "duration": 3600,
+          "cooldown": 86400
+        },
+        {
+          "id": "surge",
+          "name": "Surge",
+          "effect": "Funciona sem dormir por 24 horas. Uma vez por semana.",
+          "duration": 86400,
+          "cooldown": 604800
+        }
+      ],
+      "doseNote": "Aplicar uma dose é uma Ação. Num alvo que não quer, é um ataque corpo a corpo com o Airhypo. Só um Medtech aplica fármacos corretamente.",
+      "cryosystem": [
+        {
+          "level": 1,
+          "benefit": "Uma Cryopump."
+        },
+        {
+          "level": 2,
+          "benefit": "Técnico de Cryotank registrado: acesso 24/7 a 1 Cryotank em instalações médicas."
+        },
+        {
+          "level": 3,
+          "benefit": "Um Cryotank próprio, instalado numa sala à escolha."
+        },
+        {
+          "level": 4,
+          "benefit": "Mais 2 Cryotanks; a Cryopump tem 2 cargas e leva 2 pessoas."
+        },
+        {
+          "level": 5,
+          "benefit": "Mais 3 Cryotanks; a Cryopump tem 3 cargas e leva 3 pessoas."
+        }
+      ],
+      "naturalHealing": {
+        "value": "BODY",
+        "source": "CP:R p.222–223 (heal a number of Hit Points equal to their BODY for each full day they spend resting)"
+      }
+    },
+    "netrunner": {
+      "source": "CP:R p.147 (Netrunning: p.195–218)",
+      "netActions": [
+        {
+          "min": 1,
+          "max": 3,
+          "actions": 2
+        },
+        {
+          "min": 4,
+          "max": 6,
+          "actions": 3
+        },
+        {
+          "min": 7,
+          "max": 9,
+          "actions": 4
+        },
+        {
+          "min": 10,
+          "max": 10,
+          "actions": 5
+        }
+      ],
+      "abilities": [
+        {
+          "id": "backdoor",
+          "name": "Backdoor",
+          "text": "Passa por Passwords e outras barreiras da Arquitetura."
+        },
+        {
+          "id": "cloak",
+          "name": "Cloak",
+          "text": "Esconde suas ações na Arquitetura antes de sair."
+        },
+        {
+          "id": "control",
+          "name": "Control",
+          "text": "Controla o que está ligado à Arquitetura."
+        },
+        {
+          "id": "eyedee",
+          "name": "Eye-Dee",
+          "text": "Descobre o que é um dado encontrado e quanto vale."
+        },
+        {
+          "id": "pathfinder",
+          "name": "Pathfinder",
+          "text": "Descobre o \"mapa\" da Arquitetura."
+        },
+        {
+          "id": "scanner",
+          "name": "Scanner",
+          "text": "Acha os sistemas de uma área."
+        },
+        {
+          "id": "slide",
+          "name": "Slide",
+          "text": "Escapa de um Black ICE que está te seguindo."
+        },
+        {
+          "id": "virus",
+          "name": "Virus",
+          "text": "Deixa um vírus no núcleo da Arquitetura."
+        },
+        {
+          "id": "zap",
+          "name": "Zap",
+          "text": "Ataque básico contra Programas e outros Netrunners."
+        }
+      ]
+    }
   }
 }

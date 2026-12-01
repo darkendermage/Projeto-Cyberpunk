@@ -66,8 +66,15 @@ internal static class CharacterRulesMapper
                 d.Therapy.Payment.Value, CharacterRuleBook.Page(d.Therapy.Payment.Reference), d.Cyberware.SkillChip.Value),
             MartialArtsDtos.Forms(MartialArtsRuleBook.Embedded), MartialArtsDtos.Shared(MartialArtsRuleBook.Embedded),
             Vehicles.VehicleRulesDto.From(Vehicles.VehicleRuleBook.Embedded, catalog),
-            new HospitalRulesDto(d.Combat.HospitalTreatment.Value, CharacterRuleBook.Page(d.Combat.HospitalTreatment.Reference)));
+            new HospitalRulesDto(d.Combat.HospitalTreatment.Value, CharacterRuleBook.Page(d.Combat.HospitalTreatment.Reference)),
+            Hustle(d.Economy.Hustle), d.RoleAbilities);
     }
+
+    // texts and sources go out translated, like every rule text
+    private static HustleRulesDto Hustle(Rules.HustleRules h) =>
+        new(h.Days, h.Die, h.Bands, h.Note is null ? null : L.D(h.Note),
+            h.Roles.Select(r => r with { Source = CharacterRuleBook.Page(r.Source), Rows = r.Rows.Select(x => x with { Text = L.D(x.Text) }).ToArray() }).ToList(),
+            CharacterRuleBook.Page(h.Source));
 
     private static StartingSectionDto Section(string key, string label, StartingSection section, NpcCatalog catalog) =>
         new(key, label, section.Source, section.HumanityLoss,

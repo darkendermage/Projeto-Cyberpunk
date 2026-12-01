@@ -89,6 +89,11 @@ public static class DependencyInjection
         services.AddScoped<TableTurnService>();
         services.AddScoped<TableCyberService>();
         services.AddScoped<TableRewardService>();
+        services.AddScoped<TableMarketService>();
+        services.AddScoped<GameClockStore>();
+        services.AddScoped<GameClockService>();
+        services.AddSingleton<Characters.Roles.RoleAbilityOperations>();
+        services.AddScoped<Characters.Roles.RoleAbilityService>();
         services.AddScoped<TableSessionService>();
         services.AddScoped<TableSettingsService>();
         services.AddScoped<TableMusicService>();

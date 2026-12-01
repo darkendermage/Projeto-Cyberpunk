@@ -1,8 +1,11 @@
 import { API_BASE, ApiError, request } from './client';
 import { locale, t } from '../i18n';
+import type { GameClock } from './characterTypes';
+import type { HaggleResult } from './nightMarketTypes';
 import type {
   ArmorLocation, ClaimResult, Lobby, MediaInfo, PartyMember, PlayerCharacter, PlayerSheet, PlayerEncounter, PlayerSeat, PlayerState, RollRequest, SceneBatch, SceneGrid, SceneSummary, SceneView, Seat,
   SendMessage, TableMessage, TableRules, TemplateInput, QuickAttack, BarrierRequest, TokenInput, TokenMove, TunnelStatus, QuickAttackResult, TableSession, TableMusicState, ImageInput, TableRewardResult,
+  TableMarketState, PlayerMarket, TableMarketBuyResult,
 } from './tableTypes';
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -46,6 +49,11 @@ export const tableApi = {
   /** End of session: the same eb and IP to each chosen character, with one reason. */
   reward: (body: { characterIds: number[]; money: number; ip: number; reason: string }) =>
     request<TableRewardResult>('/table/reward', { method: 'POST', body: json(body) }),
+  /** The Night Market open to the players (marketId null closes it). */
+  market: () => request<TableMarketState>('/table/market'),
+  /** Moves the campaign clock (advance in seconds) or sets it. */
+  moveClock: (body: { advance?: number; set?: number }) => request<GameClock>('/table/clock', { method: 'POST', body: json(body) }),
+  shareMarket: (marketId: number | null) => request<TableMarketState>('/table/market', { method: 'PUT', body: json({ marketId }) }),
   startFight: (id: number, body: { name: string | null; tokens: { tokenId: string; side: 'Ally' | 'Enemy' }[] }) =>
     request<SceneView>(`/table/scenes/${id}/fight`, { method: 'POST', body: json(body) }),
   updateToken: (id: number, tokenId: string, token: TokenInput) =>
@@ -148,6 +156,13 @@ export function playerApi(seat: string) {
     party: () => request<PartyMember[]>('/table/play/party', { headers }),
     rules: () => request<TableRules>('/table/play/rules', { headers }),
     reroll: (messageId: number) => request<TableMessage>(`/table/play/rolls/${messageId}/reroll`, { method: 'POST', headers }),
+    market: () => request<PlayerMarket | undefined>('/table/play/market', { headers }).then((m) => m ?? null),
+    /** A Fixer's haggle before buying; the buy repeats the dice with the deal picked. */
+    haggle: (listingId: number) => request<HaggleResult>('/table/play/market/haggle', { method: 'POST', body: json({ listingId }), headers }),
+    /** Lawman Backup on the player's own Turn. */
+    backup: () => request<PlayerEncounter>('/table/play/backup', { method: 'POST', headers }),
+    buy: (listingId: number, quantity: number, haggle?: { buyerRolls: number[]; sellerRolls: number[]; dealId: string | null }) =>
+      request<TableMarketBuyResult>('/table/play/market/buy', { method: 'POST', body: json({ listingId, quantity, ...haggle }), headers }),
     /** An attack with the seat's own character, on its Turn. */
     attack: (body: QuickAttack) => request<QuickAttackResult>('/table/play/attack', { method: 'POST', body: json(body), headers }),
     rerollAttack: (seq: number) => request<QuickAttackResult>('/table/play/attack/reroll', { method: 'POST', body: json({ seq }), headers }),
@@ -219,4 +234,6 @@ export const tableKeys = {
   party: (sceneId: number) => ['table', 'party', sceneId] as const,
   playerParty: (seat: string) => ['table', 'player', seat, 'party'] as const,
   playerMessages: (seat: string) => ['table', 'player', seat, 'messages'] as const,
+  market: ['table', 'market'] as const,
+  playerMarket: (seat: string) => ['table', 'player', seat, 'market'] as const,
 };

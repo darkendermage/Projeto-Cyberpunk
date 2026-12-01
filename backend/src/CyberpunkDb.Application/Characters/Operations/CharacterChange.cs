@@ -15,6 +15,8 @@ public sealed class CharacterChange(CharacterSheet sheet, NpcCatalog catalog, Da
     public CharacterSheet Sheet { get; set; } = sheet;
     public NpcCatalog Catalog { get; } = catalog;
     public DateTime Now { get; } = now;
+    // campaign clock in seconds (effects and cooldowns)
+    public long GameNow { get; init; }
     public List<PendingEvent> Events { get; } = [];
     // e.g. "roll a Critical Injury"
     public List<string> Notices { get; } = [];

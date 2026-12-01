@@ -8,7 +8,7 @@ import { Button, EmptyState, IconButton, Spinner } from '../../components/ui/ui'
 import { Dices, IdCard, Volume2, VolumeX } from 'lucide-react';
 import { readCharacterFile } from '../../api/characters';
 import { useToast } from '../../state/ToastContext';
-import { lang, t } from '../../i18n';
+import { lang, t, tv } from '../../i18n';
 import type { BoardCallbacks, BoardData, BoardTool, TemplateDraft } from './board/BoardController';
 import { hasSavedDraft, readDraft, saveDraft } from './templates';
 import { BoardToolbar } from './board/BoardToolbar';
@@ -26,6 +26,9 @@ import { AimBar, SceneStrip } from './SceneStrip';
 import { PendingCard } from './PendingCard';
 import { MySheetDialog } from './MySheetDialog';
 import { ImagesTab } from './ImagesTab';
+import { PlayerMarketTab } from './TableMarket';
+import { GameClockBar } from './GameClockBar';
+import { gameClockKey } from '../../api/characters';
 import { fitInitial, inputOf, snapHalf } from './images';
 import { PORTRAIT_LIMITS, prepareImage } from '../../lib/portrait';
 import { DiceColorPicker } from './DiceColorPicker';
@@ -44,7 +47,7 @@ import { usePanels } from './usePanels';
 import { HUB_TEXT, useTableHub } from './useTableHub';
 import styles from './Table.module.css';
 
-type Tab = 'character' | 'sheet' | 'initiative' | 'images' | 'chat';
+type Tab = 'character' | 'sheet' | 'initiative' | 'images' | 'chat' | 'market';
 
 // /mesa/j/:token, through the GM's tunnel. Lives outside the app shell: the players' port only answers the
 // table, so nothing here can call the catalog or the sheets API.
@@ -84,6 +87,8 @@ export function PlayerTablePage() {
   const sheet = useQuery({ queryKey: tableKeys.playerSheet(token), queryFn: api.sheet, enabled: state.isSuccess && tab === 'sheet' });
   const messages = useQuery({ queryKey: tableKeys.playerMessages(token), queryFn: api.messages, enabled: state.isSuccess });
   const party = useQuery({ queryKey: tableKeys.playerParty(token), queryFn: api.party, enabled: state.isSuccess });
+  // The hub says when it changes; the poll catches sales the GM makes on the market page.
+  const market = useQuery({ queryKey: tableKeys.playerMarket(token), queryFn: api.market, enabled: state.isSuccess, refetchInterval: 30_000 });
   const [armorBusy, setArmorBusy] = useState(false);
   const [turnBusy, setTurnBusy] = useState(false);
   const [pendingBusy, setPendingBusy] = useState(false);
@@ -138,6 +143,12 @@ export function PlayerTablePage() {
       }
     },
     chatReset: () => client.setQueryData<TableMessage[]>(tableKeys.playerMessages(token), []),
+    market: () => void client.invalidateQueries({ queryKey: tableKeys.playerMarket(token) }),
+    clock: (c) => {
+      client.setQueryData(gameClockKey, c);
+      void client.invalidateQueries({ queryKey: tableKeys.playerSheet(token) });
+      void client.invalidateQueries({ queryKey: ['characters'] });
+    },
     music: (music) => client.setQueryData<PlayerState>(tableKeys.player(token), (old) => (old ? { ...old, music } : old)),
     resync: () => void client.invalidateQueries({ queryKey: tableKeys.player(token) }),
   }, state.isSuccess);
@@ -367,8 +378,9 @@ export function PlayerTablePage() {
         <PanelHandle className={styles.handleRight} panel="right" width={panels.right} limits={PLAYER_PANELS.right} open={panels.rightOpen}
           onResize={(right) => setPanels({ right })} onToggle={() => setPanels({ rightOpen: !panels.rightOpen })} />
         <aside className={`${styles.column} ${styles.colRight} ${panels.rightOpen ? '' : styles.collapsed}`}>
+          <GameClockBar gm={false} />
           <div className={styles.tabs} role="tablist">
-            {([['character', t('Personagem', 'Character')], ['sheet', t('Ficha', 'Sheet')], ['initiative', t('Iniciativa', 'Initiative')], ['images', t('Imagens', 'Images')], ['chat', 'Chat']] as [Tab, string][]).map(([id, label]) => (
+            {([['character', t('Personagem', 'Character')], ['sheet', t('Ficha', 'Sheet')], ['initiative', t('Iniciativa', 'Initiative')], ['images', t('Imagens', 'Images')], ['chat', 'Chat'], ...(market.data ? [['market', t('Mercado', 'Market')]] : [])] as [Tab, string][]).map(([id, label]) => (
               <Button key={id} role="tab" aria-selected={tab === id} variant={tab === id ? 'primary' : 'ghost'} onClick={() => setTab(id)}>{label}</Button>
             ))}
           </div>
@@ -406,7 +418,7 @@ export function PlayerTablePage() {
                 void run(() => api.placeToken(Math.floor(centre.x), Math.floor(centre.y)));
               } : undefined} />
           )}
-          {tab === 'sheet' && (sheet.isLoading ? <Spinner /> : <PlayerSheetPanel sheet={sheet.data ?? null} />)}
+          {tab === 'sheet' && (sheet.isLoading ? <Spinner /> : <PlayerSheetPanel sheet={sheet.data ?? null} onOpen={seat?.characterId != null ? () => setSheetOpen(true) : undefined} />)}
           {tab === 'images' && scene && (
             <ImagesTab images={scene.images ?? []} selected={selectedImage} gm={false} mySeatId={seat?.id} limit={10} busy={imageBusy}
               ownerName={(seatId) => (seatId == null ? t('Mestre', 'GM') : seatId === seat?.id ? t('Você', 'You')
@@ -434,6 +446,19 @@ export function PlayerTablePage() {
                 void run(async () => { client.setQueryData(tableKeys.playerEncounter(token), await api.endTurn()); }).finally(() => setTurnBusy(false));
               }} />
           )}
+          {tab === 'market' && (
+            <PlayerMarketTab market={market.data ?? null} canBuy={seat?.characterId != null}
+              onHaggle={(listing) => api.haggle(listing.id).catch((e) => { toast.notify(problemMessage(e), 'error'); throw e; })}
+              onBuy={async (listing, quantity, haggle) => {
+                try {
+                  const r = await api.buy(listing.id, quantity, haggle);
+                  client.setQueryData(tableKeys.playerMarket(token), r.market);
+                  toast.notify(t(`Comprou ${r.delivered}× ${tv(r.item)} por ${r.total} eb.`, `Bought ${r.delivered}× ${tv(r.item)} for ${r.total} eb.`), 'success');
+                } catch (e) {
+                  toast.notify(problemMessage(e), 'error');
+                }
+              }} />
+          )}
           {tab === 'chat' && (
             <ChatPanel gm={false} messages={messages.data ?? []}
               onSend={(text, visibility) => api.send({ text, visibility })}
@@ -446,6 +471,7 @@ export function PlayerTablePage() {
       </div>
       <RulesDialog open={tablesOpen} onClose={() => setTablesOpen(false)} load={api.rules} />
       {seat?.characterId != null && <MySheetDialog characterId={seat.characterId} open={sheetOpen} onClose={() => setSheetOpen(false)}
+        onBackup={async () => { client.setQueryData(tableKeys.playerEncounter(token), await api.backup()); }}
         onRoll={async (formula, label, luck, rerollLuck) => { await api.roll({ formula, kind: 'Check', label, visibility: 'Public', fromSheet: true, luck, rerollLuck }); if (luck || rerollLuck) refreshLuck(); }} />}
     </div>
   );

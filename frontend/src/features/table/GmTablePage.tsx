@@ -30,6 +30,9 @@ import { MAP_LIMITS, prepareImage } from '../../lib/portrait';
 import { DiceColorPicker } from './DiceColorPicker';
 import { MusicPlayer } from './music/MusicPlayer';
 import { MusicPanel } from './music/MusicPanel';
+import { GmMarketTab } from './TableMarket';
+import { GameClockBar } from './GameClockBar';
+import { gameClockKey } from '../../api/characters';
 import { musicKey } from './music/sync';
 import { buildStrip } from './strip';
 import { aimFor, attackSummary, fighterIdOf } from './aim';
@@ -44,7 +47,7 @@ import { NO_SELECTION, useBoardKeys, type Selection } from './useBoardKeys';
 import { HUB_TEXT, useTableHub } from './useTableHub';
 import styles from './Table.module.css';
 
-type Tab = 'scene' | 'token' | 'images' | 'combat' | 'invites' | 'chat' | 'music';
+type Tab = 'scene' | 'token' | 'images' | 'combat' | 'invites' | 'chat' | 'music' | 'market';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'scene', label: t('Cena', 'Scene') },
@@ -54,6 +57,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'invites', label: t('Convites', 'Invites') },
   { id: 'chat', label: 'Chat' },
   { id: 'music', label: t('Música', 'Music') },
+  { id: 'market', label: t('Mercado', 'Market') },
 ];
 
 
@@ -150,6 +154,9 @@ export function GmTablePage() {
       setChosen(null);
       void client.invalidateQueries({ queryKey: tableKeys.scenes, exact: true });
     },
+    market: () => void client.invalidateQueries({ queryKey: tableKeys.market }),
+    // sheets drop the effects that ran out: open sheets refresh
+    clock: (c) => { client.setQueryData(gameClockKey, c); void client.invalidateQueries({ queryKey: ['characters'] }); },
     music: (music) => client.setQueryData<TableMusicState>(musicKey, (old) => ({ music, recent: old?.recent ?? [] })),
     resync: () => void client.invalidateQueries({ queryKey: ['table'] }),
   });
@@ -364,6 +371,7 @@ export function GmTablePage() {
       <PanelHandle className={styles.handleRight} panel="right" width={panels.right} limits={GM_PANELS.right} open={panels.rightOpen}
         onResize={(right) => setPanels({ right })} onToggle={() => setPanels({ rightOpen: !panels.rightOpen })} />
       <aside className={`${styles.column} ${styles.colRight} ${panels.rightOpen ? '' : styles.collapsed}`}>
+        <GameClockBar gm />
         <div className={styles.tabs} role="tablist">
           {TABS.map((tb) => <Button key={tb.id} role="tab" aria-selected={tab === tb.id} variant={tab === tb.id ? 'primary' : 'ghost'} onClick={() => setTab(tb.id)}>{tb.label}</Button>)}
         </div>
@@ -409,6 +417,7 @@ export function GmTablePage() {
         {tab === 'combat' && view && <CombatTab scene={view} encounter={encounter.data} act={act} onSelectToken={(id) => { selectToken(id); setTab('token'); }} />}
         {tab === 'invites' && <InvitesTab seats={seats.data ?? []} act={act} />}
         {tab === 'music' && <MusicPanel />}
+        {tab === 'market' && <GmMarketTab />}
         {tab === 'chat' && (
           <ChatPanel gm messages={messages.data ?? []} targets={openSeats.map((s) => ({ id: s.id, label: s.label }))}
             onSend={(text, visibility, targetSeatId) => tableApi.send({ text, visibility, targetSeatId })}

@@ -1,0 +1,24 @@
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.muted { color: var(--text-muted); font-size: 12px; }
+.small { font-size: 13px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2, var(--text-muted)); }
+.card { border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.input { background: transparent; color: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; min-width: 0; }
+.ok { color: var(--green); }
+.bad { color: var(--red); }
+.cyan { color: var(--cyan); }
+.ring { flex: none; }
+.ringTrack { fill: none; stroke: var(--border); }
+.ringFill { fill: none; stroke: var(--cyan); transition: stroke-dashoffset 0.4s ease; }
+.ringLow { stroke: var(--amber, #f0b429); }
+.effect { display: flex; align-items: center; gap: 8px; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.table th, .table td { padding: 3px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.current td { color: var(--cyan); }
+.clock { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono, monospace); font-size: 13px; }
+.stats { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; font-size: 11px; text-align: center; }
+.stats b { display: block; font-size: 13px; }

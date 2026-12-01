@@ -26,6 +26,7 @@ public sealed record CharacterRulesDocument
     public CyberwareEffectsRules CyberwareEffects { get; init; } = new();
     public ProgressionRules Progression { get; init; } = new();
     public EconomyRules Economy { get; init; } = new();
+    public RoleAbilityRules RoleAbilities { get; init; } = new();
 
     internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -146,6 +147,8 @@ public sealed record RoleSplitRule
     public string Max { get; init; } = "rank";
     public string? PerKeyMax { get; init; }
     public Dictionary<string, int[]> Allowed { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    // fixed cap per key (Medicine: 5 points each, CP:R p.149-150)
+    public Dictionary<string, int> KeyMax { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
     public int TotalFor(int rank) => Max == "2xrank" ? rank * 2 : rank;
 }
@@ -505,7 +508,31 @@ public sealed record EconomyRules
     public LifestyleTable Lifestyles { get; init; } = new();
     public HousingTable Housing { get; init; } = new();
     public Ruled<int> LifestyleGraceDays { get; init; } = new();
+    public HustleRules Hustle { get; init; } = new();
 }
+
+// a week of side work by Role (CP:R p.381-385)
+public sealed record HustleRules
+{
+    public string Source { get; init; } = "";
+    public int Days { get; init; } = 7;
+    public int Die { get; init; } = 6;
+    public HustleBand[] Bands { get; init; } = [];
+    public string? Note { get; init; }
+    public HustleTable[] Roles { get; init; } = [];
+}
+
+public sealed record HustleBand(int Min, int Max);
+
+public sealed record HustleTable
+{
+    public string Role { get; init; } = "";
+    public string Source { get; init; } = "";
+    public HustleRow[] Rows { get; init; } = [];
+}
+
+// Pay: one value per band
+public sealed record HustleRow(int Roll, string Text, int[] Pay);
 
 public sealed record LifestyleTable
 {

@@ -27,4 +27,5 @@ public enum CharacterEventKind
     [Display(Name = "Lesão")] Injury,
     [Display(Name = "Progressão")] Progression,
     [Display(Name = "Edição")] Edit,
+    [Display(Name = "Habilidade de Role")] Role,
 }

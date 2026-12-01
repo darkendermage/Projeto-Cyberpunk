@@ -32,7 +32,8 @@ public sealed class CharacterService(
     WearableOperations wearables,
     VehicleOperations vehicles,
     NpcCatalogProvider catalogs,
-    ICharacterObserver observer)
+    ICharacterObserver observer,
+    Table.GameClockStore clock)
 {
     internal static readonly JsonSerializerOptions SheetJson = new(JsonSerializerDefaults.Web)
     {
@@ -687,6 +688,18 @@ public sealed class CharacterService(
     public Task<CharacterDetailDto> AddInjuryAsync(int id, AddInjuryRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, c => combat.AddInjury(RequireFinalized(c.Sheet), r, c), ct);
 
+    public async Task<HustleResponse> HustleAsync(int id, HustleRequest r, CancellationToken ct)
+    {
+        HustleResultDto? result = null;
+        var detail = await MutateAsync(id, r.Version, c =>
+        {
+            var sheet = economy.Hustle(c.Sheet, r, c, out var done);
+            result = done;
+            return sheet;
+        }, ct);
+        return new HustleResponse(detail, result!);
+    }
+
     public Task<CharacterDetailDto> TreatInjuriesAsync(int id, TreatInjuriesRequest r, CancellationToken ct) =>
         MutateAsync(id, r.Version, c => combat.TreatInjuries(c.Sheet, r, c), ct);
 
@@ -750,6 +763,35 @@ public sealed class CharacterService(
 
     // plumbing
 
+    // for the Role Ability service and other modules that run a sheet operation of their own
+    internal Task<CharacterDetailDto> ChangeAsync(int id, int version, Func<CharacterChange, CharacterSheet> operation, CancellationToken ct) =>
+        MutateAsync(id, version, operation, ct);
+
+    // the campaign clock moved: effects that ran out end (logged), spent cooldowns are dropped
+    public async Task<int> ExpireEffectsAsync(long now, CancellationToken ct)
+    {
+        var rows = await db.Characters.AsNoTracking().Where(c => c.SheetJson.Contains("\"expiresAt\"") || c.SheetJson.Contains("\"cooldowns\":{\""))
+            .Select(c => new { c.Id, c.Version, c.SheetJson }).ToListAsync(ct);
+        var changed = 0;
+        foreach (var row in rows)
+        {
+            var sheet = Deserialize(row.SheetJson);
+            if (!sheet.Effects.Any(e => e.ExpiresAt <= now) && !sheet.Cooldowns.Values.Any(v => v <= now)) continue;
+            await MutateAsync(row.Id, row.Version, c =>
+            {
+                foreach (var e in c.Sheet.Effects.Where(e => e.ExpiresAt <= now))
+                    c.Log(CharacterEventKind.Role, "effect-end", L.T($"{e.Label} terminou.", $"{e.Label} wore off."));
+                return c.Sheet with
+                {
+                    Effects = c.Sheet.Effects.Where(e => e.ExpiresAt > now).ToList(),
+                    Cooldowns = c.Sheet.Cooldowns.Where(kv => kv.Value > now).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
+                };
+            }, ct);
+            changed++;
+        }
+        return changed;
+    }
+
     private async Task<CharacterDetailDto> MutateAsync(int id, int version, Func<CharacterChange, CharacterSheet> operation, CancellationToken ct)
     {
         var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw NotFound(id);
@@ -758,7 +800,7 @@ public sealed class CharacterService(
 
         var catalog = await catalogs.GetAsync(ct);
         var now = DateTime.UtcNow;
-        var change = new CharacterChange(Deserialize(entity.SheetJson), catalog, now);
+        var change = new CharacterChange(Deserialize(entity.SheetJson), catalog, now) { GameNow = await clock.NowAsync(ct) };
         var sheet = operation(change).Normalize();
 
         Apply(entity, sheet, catalog, now);

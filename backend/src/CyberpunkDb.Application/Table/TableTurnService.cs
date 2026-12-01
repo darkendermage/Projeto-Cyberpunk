@@ -120,6 +120,13 @@ public sealed class TableTurnService(IAppDbContext db, EncounterService encounte
     }
 
     // CP:R p.168. The GM's "Next turn" still forces it.
+    public async Task<PlayerEncounterDto> BackupAsync(TableSeat seat, CancellationToken ct)
+    {
+        var (detail, own, state) = await OwnFighterAsync(seat, ownTurn: true, ct);
+        var after = await encounters.CallBackupAsync(detail.Id, own.Id, new BackupRequest(detail.Version), ct);
+        return PlayerEncounters.For(after, seat, state);
+    }
+
     public async Task<PlayerEncounterDto> EndTurnAsync(TableSeat seat, CancellationToken ct)
     {
         var (detail, _, state) = await OwnFighterAsync(seat, ownTurn: true, ct);

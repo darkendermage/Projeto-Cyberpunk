@@ -155,6 +155,22 @@ public sealed class TablePlayController(
         return await rules.GetAsync(ct);
     }
 
+    // 204 when the GM has no market open
+    [HttpGet("market")]
+    public async Task<PlayerMarketDto?> Market([FromServices] TableMarketService market, CancellationToken ct)
+    {
+        return await market.ForPlayersAsync(await SeatAsync(ct), ct);
+    }
+
+    // a Fixer haggles before buying (CP:R p.160-161); the buy then sends the same dice and the deal
+    [HttpPost("market/haggle")]
+    public async Task<Application.NightMarkets.HaggleResult> HaggleInMarket(TableMarketHaggleRequest request, [FromServices] TableMarketService market, CancellationToken ct) =>
+        await market.HaggleAsync(await SeatAsync(ct), request, ct);
+
+    [HttpPost("market/buy")]
+    public async Task<TableMarketBuyResult> BuyFromMarket(TableMarketBuyRequest request, [FromServices] TableMarketService market, CancellationToken ct) =>
+        await market.BuyAsync(await SeatAsync(ct), request, ct);
+
     [HttpGet("party")]
     public async Task<IReadOnlyList<PartyMemberDto>> Party(CancellationToken ct) => await party.ForSeatAsync(await SeatAsync(ct), ct);
 
@@ -234,6 +250,17 @@ public sealed class TablePlayController(
 
     [HttpDelete("images/{imageId}")]
     public async Task<SceneView> RemoveImage(string imageId, CancellationToken ct) => await scenes.PlayerRemoveImageAsync(await SeatAsync(ct), imageId, ct);
+
+    [HttpGet("clock")]
+    public async Task<GameClockDto> Clock([FromServices] GameClockService clock, CancellationToken ct)
+    {
+        await SeatAsync(ct);
+        return await clock.GetAsync(ct);
+    }
+
+    // Lawman Backup on the player's own Turn (CP:R p.158)
+    [HttpPost("backup")]
+    public async Task<PlayerEncounterDto> Backup(CancellationToken ct) => await turns.BackupAsync(await SeatAsync(ct), ct);
 
     [HttpPost("end-turn")]
     public async Task<PlayerEncounterDto> EndTurn(CancellationToken ct) => await turns.EndTurnAsync(await SeatAsync(ct), ct);

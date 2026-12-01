@@ -21,10 +21,16 @@ public sealed record GenericRequest(
     int? SpBody = null, int? SpHead = null, int? EvasionBase = null, int? AttackBase = null, string? WeaponName = null,
     WeaponClass? WeaponClass = null, string? Damage = null, int? Rof = null);
 
-// One of CharacterId, NpcId, Generate, CompendiumNpcId or Generic. Count copies NPCs.
+// One of CharacterId, NpcId, Generate, CompendiumNpcId, Generic or TeamMember. Count copies NPCs.
 public sealed record AddCombatantsRequest(
     int Version, CombatSide Side, int? CharacterId = null, int? NpcId = null, Npcs.Generation.NpcGenerationRequest? Generate = null,
-    GenericRequest? Generic = null, int Count = 1, string? Name = null, string? CompendiumNpcId = null);
+    GenericRequest? Generic = null, int Count = 1, string? Name = null, string? CompendiumNpcId = null, TeamMemberRef? TeamMember = null);
+
+// an Exec's Team Member, kept on the Exec's sheet (CP:R p.154)
+public sealed record TeamMemberRef(int CharacterId, string MemberId);
+
+// Lawman Backup: d10 at or under the Rank answers, 1d6 Rounds to arrive (CP:R p.158). Typed dice win.
+public sealed record BackupRequest(int Version, int? Roll = null, int? ArrivalRoll = null);
 
 // typed d10s win over rolled ones
 public sealed record InitiativeRequest(int Version, Dictionary<string, int>? Rolls = null, List<string>? Only = null);

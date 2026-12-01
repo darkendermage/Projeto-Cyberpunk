@@ -1,0 +1,8 @@
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.table th { color: var(--text-2); font-weight: 600; }
+.money { text-align: right; white-space: nowrap; font-family: var(--font-mono); }
+.current { color: var(--cyan); font-weight: 700; }
+.rolled td { background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+.result { padding: 8px 10px; border: 1px solid var(--cyan); border-radius: 6px; }
+.form { display: flex; flex-direction: column; gap: 12px; }

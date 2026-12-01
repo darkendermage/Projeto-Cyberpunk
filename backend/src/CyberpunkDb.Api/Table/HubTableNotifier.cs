@@ -42,6 +42,10 @@ public sealed class HubTableNotifier(IHubContext<TableHub> hub) : ITableNotifier
 
     public Task ChatResetAsync(CancellationToken ct) => hub.Clients.Groups(TableHub.Gm, TableHub.Players).SendAsync("chatReset", ct);
 
+    public Task ClockAsync(GameClockDto clock, CancellationToken ct) => hub.Clients.Groups(TableHub.Gm, TableHub.Players).SendAsync("clock", clock, ct);
+
+    public Task MarketAsync(CancellationToken ct) => hub.Clients.Groups(TableHub.Gm, TableHub.Players).SendAsync("market", ct);
+
     public Task MusicAsync(TableMusic? music, CancellationToken ct) =>
         hub.Clients.Groups(TableHub.Gm, TableHub.Players).SendAsync("music", music, ct);
 

@@ -1,4 +1,5 @@
 import type { PortraitFocus } from '../lib/portraitFocus';
+import type { ItemCondition, PriceCategory, Stall, WeaponQuality } from './nightMarketTypes';
 /** Types of /api/table and /api/table/play (Application/Table). */
 import type { ActiveCyberState, AttackMode, CombatantKind, CombatSide, CyberTrait, PendingView, WeaponView, WoundState } from './encounterTypes';
 
@@ -285,6 +286,13 @@ export interface PlayerSheet {
   cyberware: string[];
   gear: { name: string; quantity: number }[];
   skills: PlayerSheetSkill[];
+  balance: number;
+  ip: number;
+  luck: number;
+  luckAvailable: number;
+  /** Active Critical Injuries, by name. */
+  injuries: string[];
+  vehicles: { name: string; classLabel: string; sdp: number; sdpMax: number; out: boolean; damaged: boolean; destroyed: boolean }[];
 }
 export interface PlayerSheetWeapon { name: string; damage: string | null; rof: number | null; magazine: number | null; rounds: number; equipped: boolean }
 export interface PlayerSheetSkill { name: string; namePt: string | null; specialization: string | null; category: string; level: number; total: number }
@@ -446,3 +454,47 @@ export interface TableRules {
 
 /** What the end-of-session reward paid (names as shown on the table). */
 export interface TableRewardResult { names: string[]; money: number; ip: number }
+
+/** The Night Market the GM opened at the table (null: none). */
+export interface TableMarketState {
+  marketId: number | null;
+  name: string | null;
+}
+
+export interface PlayerMarketListing {
+  id: number;
+  stall: string;
+  /** null: not in the catalog, only the GM sells it */
+  itemId: number | null;
+  name: string;
+  categoryKey: string | null;
+  manufacturer: string | null;
+  description: string | null;
+  book: string | null;
+  page: number | null;
+  price: number;
+  priceCategory: PriceCategory;
+  quality: WeaponQuality | null;
+  condition: ItemCondition;
+  stock: number | null;
+}
+
+export interface PlayerMarket {
+  id: number;
+  name: string;
+  preset: string;
+  organizer: string;
+  /** false: the market is closed, nothing can be bought */
+  open: boolean;
+  stalls: Stall[];
+  listings: PlayerMarketListing[];
+  /** The seat character's Operator Rank: a Fixer can haggle. */
+  haggleRank: number;
+}
+
+export interface TableMarketBuyResult {
+  item: string;
+  delivered: number;
+  total: number;
+  market: PlayerMarket;
+}

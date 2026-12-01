@@ -1,0 +1,16 @@
+.gm, .player { display: flex; flex-direction: column; gap: 10px; }
+.muted { color: var(--text-muted); font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.link { color: var(--accent, #3fd0e0); font-size: 13px; }
+.openBox { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+.search { width: 100%; padding: 6px 8px; background: var(--surface-2, transparent); color: inherit; border: 1px solid var(--border); border-radius: 4px; }
+.stall { display: flex; flex-direction: column; gap: 4px; }
+.stallTitle { margin: 6px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.listing { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.listingMain { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.name { font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--text-muted); }
+.price { white-space: nowrap; }
+.buy { display: flex; align-items: center; gap: 4px; }
+.qty { width: 54px; }
+.haggle { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

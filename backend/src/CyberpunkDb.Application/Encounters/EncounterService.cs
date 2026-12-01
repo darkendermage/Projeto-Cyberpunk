@@ -31,7 +31,8 @@ public sealed partial class EncounterService(
     AttackResolver resolver,
     NpcCombat npcCombat,
     IDiceRoller dice,
-    IEncounterObserver observer)
+    IEncounterObserver observer,
+    Table.GameClockService clock)
 {
     internal static readonly JsonSerializerOptions StateJson = new(JsonSerializerDefaults.Web)
     {
@@ -155,6 +156,18 @@ public sealed partial class EncounterService(
                 var snapshot = views.Compendium(npc);
                 for (var i = 0; i < count; i++)
                     added.Add(Npc(s, added, NameOf(r.Name ?? npc.Name, i, count), r.Side, CombatantKind.Npc, snapshot));
+            }
+            else if (r.TeamMember is { } tm)
+            {
+                var exec = await characters.GetAsync(tm.CharacterId, ct);
+                var team = Characters.Roles.RoleState.Get<Characters.Roles.ExecData>(exec.Sheet, Characters.Roles.RoleState.Exec);
+                var member = team.Team.FirstOrDefault(m => m.Id == tm.MemberId)
+                             ?? throw new NotFoundException(L.T("Team Member não encontrado.", "Team Member not found."));
+                if (member.Lost) throw RequestValidationException.For("teamMember", L.T($"{member.Name} saiu da equipe.", $"{member.Name} left the team."));
+                var job = characterRules.Document.RoleAbilities.Exec.Jobs.First(j => j.Id == member.Job);
+                var snapshot = views.TeamMember(member, job, await catalogs.GetAsync(ct), $"Team Member de {exec.Sheet.Identity.Handle ?? exec.Sheet.Identity.Name}");
+                var c = Npc(s, added, member.Name, r.Side, CombatantKind.Npc, snapshot);
+                added.Add(member.Hp is { } hp ? c with { Hp = Math.Min(hp, snapshot.MaxHp) } : c);
             }
             else throw RequestValidationException.For("combatant", L.T("Escolha um personagem, um NPC salvo, um do compêndio, um gerado ou um genérico.", "Pick a character, a saved NPC, a compendium one, a generated one or a generic one."));
 
@@ -309,8 +322,11 @@ public sealed partial class EncounterService(
         MutateAsync(id, r.Version, (s, _, _) => Task.FromResult(Replace(s, Require(s, combatantId) with { QueueName = r.Show })), ct);
 
     // Fire burns at the end of the Turn (CP:R p.180). Skips the dead; past the bottom a new Round starts (p.168).
-    public Task<EncounterDetailDto> NextTurnAsync(int id, EncounterVersionRequest r, CancellationToken ct) =>
-        MutateAsync(id, r.Version, async (s, entity, notices) =>
+    // a new Round moves the campaign clock 3 seconds (CP:R p.126), so effects count down with the fight
+    public async Task<EncounterDetailDto> NextTurnAsync(int id, EncounterVersionRequest r, CancellationToken ct)
+    {
+        var newRound = false;
+        var detail = await MutateAsync(id, r.Version, async (s, entity, notices) =>
         {
             if (s.Combatants.All(c => c.Initiative is null)) throw RequestValidationException.For("initiative", L.T("Role a iniciativa primeiro.", "Roll initiative first."));
             if (s.Find(s.ActiveId) is { } current)
@@ -336,6 +352,8 @@ public sealed partial class EncounterService(
                 // Spot Weakness / Damage Deflection reset every Round
                 next = next with { Combatants = next.Combatants.Select(c => c.RoundFlags.Count == 0 ? c : c with { RoundFlags = [] }).ToList() };
                 next = Log(next, null, "round", $"Rodada {round}.");
+                newRound = true;
+                next = await BackupArrivesAsync(next, round, notices, ct);
                 // implants switched on run out (Sandevistan gives its Initiative back)
                 foreach (var c in next.Combatants.Where(c => c.ActiveCyber.Values.Any(a => a.UntilRound < round)).ToList())
                 {
@@ -366,6 +384,67 @@ public sealed partial class EncounterService(
             entity.Round = round;
             return Log(next, actor.Id, "turn", L.T($"Turno de {actor.Name}.", $"{actor.Name}'s turn."));
         }, ct);
+        if (newRound) await clock.AdvanceAsync(characterRules.Document.RoleAbilities.Clock.RoundSeconds.Value, ct);
+        return detail;
+    }
+
+    // Lawman Backup (CP:R p.158-159): an Action; d10 <= Rank answers, 1d6 Rounds later they arrive; a 6 sends the next tier
+    // (Rank 10: two groups). Nobody answering can be tried again next Turn.
+    public Task<EncounterDetailDto> CallBackupAsync(int id, string combatantId, BackupRequest r, CancellationToken ct) =>
+        MutateAsync(id, r.Version, async (s, _, notices) =>
+        {
+            var caller = Require(s, combatantId);
+            if (caller.CharacterId is not { } characterId)
+                throw RequestValidationException.For("combatantId", L.T("Só um Lawman da mesa chama reforço.", "Only a Lawman PC calls Backup."));
+            var pc = await characters.GetAsync(characterId, ct);
+            var rank = pc.Sheet.Roles.FirstOrDefault(x => x.Role.Equals("Lawman", StringComparison.OrdinalIgnoreCase))?.Rank
+                       ?? throw RequestValidationException.For("combatantId", L.T($"{caller.Name} não é Lawman.", $"{caller.Name} isn't a Lawman."));
+            var law = characterRules.Document.RoleAbilities.Lawman;
+            var roll = r.Roll ?? dice.Roll(10);
+            if (roll > rank)
+            {
+                notices.Add(L.T($"d10 = {roll}, acima do Rank {rank}: ninguém respondeu. Dá para tentar de novo no próximo turno.", $"d10 = {roll}, over Rank {rank}: nobody answered. Try again next Turn."));
+                return Log(s, caller.Id, "backup", L.T($"{caller.Name} chamou reforço: ninguém respondeu (d10 {roll}).", $"{caller.Name} called Backup: nobody answered (d10 {roll})."));
+            }
+            var arrival = r.ArrivalRoll ?? dice.Roll(6);
+            var tier = Array.IndexOf(law.Tiers, Characters.Rules.RoleAbilityRules.Band(law.Tiers, rank));
+            var groups = 1;
+            if (arrival == 6)
+            {
+                if (tier < law.Tiers.Length - 1) tier++;
+                else groups = 2;
+            }
+            var t = law.Tiers[tier];
+            var call = new BackupCall($"bk{s.Backups.Count + 1}-{s.Round}", caller.Id, tier, s.Round + arrival, groups);
+            var text = L.T($"{caller.Name} chamou reforço (d10 {roll}): {t.Name}{(groups > 1 ? " ×2" : "")} chega em {arrival} rodada(s), na rodada {call.ArrivesRound}.",
+                $"{caller.Name} called Backup (d10 {roll}): {t.Name}{(groups > 1 ? " ×2" : "")} arrives in {arrival} Round(s), on Round {call.ArrivesRound}.");
+            notices.Add(text);
+            return Log(s with { Backups = [.. s.Backups, call] }, caller.Id, "backup", text);
+        }, ct);
+
+    private async Task<EncounterState> BackupArrivesAsync(EncounterState s, int round, List<string> notices, CancellationToken ct)
+    {
+        var due = s.Backups.Where(b => b.ArrivesRound <= round).ToList();
+        if (due.Count == 0) return s;
+        var law = characterRules.Document.RoleAbilities.Lawman;
+        var catalog = await catalogs.GetAsync(ct);
+        var added = new List<Combatant>();
+        foreach (var call in due)
+        {
+            var tier = law.Tiers[Math.Clamp(call.Tier, 0, law.Tiers.Length - 1)];
+            var side = s.Find(call.CallerId)?.Side ?? CombatSide.Ally;
+            var snapshot = views.Backup(tier, catalog, law.InitiativeRef.Value);
+            var count = tier.Count * call.Groups;
+            for (var i = 0; i < count; i++)
+            {
+                var c = Npc(s, added, NameOf(tier.Name, i, count), side, CombatantKind.Generic, snapshot);
+                added.Add(c with { Initiative = law.InitiativeRef.Value + dice.Roll(10) });
+            }
+            notices.Add(L.T($"Reforço chegou: {tier.Name} ×{count}.", $"Backup arrived: {tier.Name} ×{count}."));
+        }
+        var next = s with { Combatants = BreakTies([.. s.Combatants, .. added]), Backups = s.Backups.Except(due).ToList() };
+        return Log(next, null, "backup", L.T($"Reforço chegou: {string.Join(", ", added.Select(a => a.Name))}.", $"Backup arrived: {string.Join(", ", added.Select(a => a.Name))}."));
+    }
 
     // attacks
 
