@@ -236,7 +236,7 @@
     { "id": "paramedic", "name": "Paramedic", "namePt": "Paramédico", "stat": "TECH", "category": "Technique", "doubleCost": true, "page": 85 },
     { "id": "photography-film", "name": "Photography/Film", "namePt": "Fotografia/Filmagem", "stat": "TECH", "category": "Technique", "page": 85 },
     { "id": "pick-lock", "name": "Pick Lock", "namePt": "Abrir Fechaduras", "stat": "TECH", "category": "Technique", "page": 85 },
-    { "id": "pick-pocket", "name": "Pick Pocket", "namePt": "Punga", "stat": "TECH", "category": "Technique", "page": 85 },
+    { "id": "pick-pocket", "name": "Pick Pocket", "namePt": "Bater Carteira", "stat": "TECH", "category": "Technique", "page": 85 },
     { "id": "sea-vehicle-tech", "name": "Sea Vehicle Tech", "namePt": "Tecnologia de Veículos Marítimos", "stat": "TECH", "category": "Technique", "page": 85 },
     { "id": "weaponstech", "name": "Weaponstech", "namePt": "Tecnologia de Armas", "stat": "TECH", "category": "Technique", "page": 85 }
   ],

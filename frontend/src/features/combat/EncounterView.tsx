@@ -3,8 +3,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import {
   Activity, ArrowLeft, Bandage, ChevronDown, ChevronUp, Copy, Crosshair, Dices, Flag, GripVertical, HeartPulse, IdCard, RefreshCw, Shield, SkipForward, Skull, Swords,
-  Trash2, UserPlus, X,
+  Trash2, UserPlus, X, Zap,
 } from 'lucide-react';
+import { AreaEffectDialog } from './AreaEffectDialog';
+import { CyberwareActions } from '../table/CyberwareActions';
 import clsx from 'clsx';
 import { problemMessage } from '../../api/characters';
 import { encounterApi, encounterKeys, useEncounter, useEncounterCommand } from '../../api/encounters';
@@ -44,6 +46,7 @@ function Table({ detail, rules }: { detail: EncounterDetail; rules: EncounterRul
   const navigate = useNavigate();
   const command = useEncounterCommand(detail.id);
   const [adding, setAdding] = useState(false);
+  const [area, setArea] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // A weapon picked on a row of the queue: the next row clicked is the target, and the attack form comes ready.
   const [pick, setPick] = useState<QuickPick | null>(null);
@@ -115,6 +118,12 @@ function Table({ detail, rules }: { detail: EncounterDetail; rules: EncounterRul
         </div>
         <div className={styles.actions}>
           <Button icon={<UserPlus size={15} />} onClick={() => setAdding(true)}>{t('Combatentes', 'Combatants')}</Button>
+          {rules.rules.areaEffects && (
+            <Button icon={<Zap size={15} />} disabled={busy || detail.queue.length === 0} onClick={() => setArea(true)}
+              title={t('Flashbang, gás, EMP, Sleep, Poison: cada alvo testa e os imunes pulam (CP:R p.345–346).', 'Flashbang, gas, EMP, Sleep, Poison: each target rolls and the immune skip it (CP:R p.345–346).')}>
+              {t('Efeito em área', 'Area effect')}
+            </Button>
+          )}
           <Button icon={<Dices size={15} />} disabled={busy || detail.queue.length === 0}
             onClick={() => run('initiative', {}, t('Iniciativa rolada (REF + 1d10).', 'Initiative rolled (REF + 1d10).'))}>{t('Rolar iniciativa', 'Roll initiative')}</Button>
           {detail.queue.some((f) => f.initiative != null) && detail.queue.some((f) => f.initiative == null) && (
@@ -293,6 +302,10 @@ function Table({ detail, rules }: { detail: EncounterDetail; rules: EncounterRul
       </div>
 
       <AddCombatantsDialog open={adding} onClose={() => setAdding(false)} rules={rules} busy={busy} run={run} />
+      {rules.rules.areaEffects && (
+        <AreaEffectDialog open={area} onClose={() => setArea(false)} rules={rules.rules.areaEffects.value} fighters={detail.queue} busy={busy}
+          onRun={(effect, targetIds, source) => run('area', { effect, targetIds, source })} />
+      )}
     </div>
   );
 }
@@ -412,6 +425,12 @@ function FighterPanel({ f, detail, rules, busy, run, onSheet }: {
         <InjuryPicker busy={busy} rowClass={styles.row}
           onAdd={(where, name, bonusDamage) => run(`${base}/injury`, { location: where, name, bonusDamage })} />
       </div>
+
+      <CyberwareActions traits={f.traits} active={f.activeCyber} blocked={busy ? t('Aguarde…', 'Wait…') : null}
+        implants={f.implants} immuneTo={f.hazards} coating={f.empCoatingLeft}
+        targets={detail.queue.filter((x) => x.id !== f.id && !x.dead).map((x) => ({ id: x.id, name: x.name }))}
+        onActivate={(slug, targets) => run(`${base}/cyber`, { slug, targets })}
+        onDisable={(slug, off) => run(`${base}/disable-cyber`, { slug, off })} />
 
       <div className={styles.block}>
         <span className={styles.label}>{t('Condições, cobertura e ambiente', 'Conditions, cover and environment')}</span>

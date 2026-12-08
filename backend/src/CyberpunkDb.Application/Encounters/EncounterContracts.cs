@@ -106,10 +106,18 @@ public sealed record EncounterSummaryDto(int Id, string Name, EncounterStatus St
 
 public sealed record EncounterRulesDto(CombatRulesDocument Rules, object CharacterCombat);
 
+// an implant switched on (character-rules.json cyberwareEffects.activate); Targets/Rolls for the ones that hit someone
+// (Flashbulb, Gang Jazzler): the target's d10, typed or rolled by the server
+public sealed record CyberActivateRequest(int Version, string Slug, List<string>? Targets = null, Dictionary<string, int>? Rolls = null);
+
+// a no-damage effect on the targets (combat-rules.json areaEffects: Flashbang, EMP, Sleep...); Source names what caused it
+public sealed record AreaEffectRequest(int Version, string Effect, List<string> TargetIds, Dictionary<string, int>? Rolls = null, string? Source = null);
+
+// the GM switches an implant off (EMP, Microwaver) or back on; Rounds: how long (a minute = 20)
+public sealed record DisableCyberRequest(int Version, string Slug, bool Off = true, int? Rounds = null);
+
 // dodge (Evasion roll as DV) or take the range DV
 // Move: a defensive Special Move instead ("cut-the-bullet")
-// an implant switched on (character-rules.json cyberwareEffects.activate)
-public sealed record CyberActivateRequest(int Version, string Slug);
 
 public sealed record PendingDefenseRequest(int Version, string TargetId, bool Dodge, string? Move = null);
 

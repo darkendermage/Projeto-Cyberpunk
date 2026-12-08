@@ -103,6 +103,7 @@ public static partial class WeaponModes
             AutofireOnly = v.AutofireOnly == true || v.Skill == "autofire" ? true : v.AutofireOnly,
             Destroyed = ctx.Destroyed,
             Bolt = rule?.AfterShot == "bolt",
+            NoReload = rule?.NoReload == true,
             ReturnsWith = rule?.Throw?.ReturnsWith ?? v.ReturnsWith,
         };
         var baseTraits = new WeaponTraits

@@ -20,7 +20,8 @@ public sealed class NpcCombat(CharacterRuleBook rules, CharacterCalculator calcu
     public WoundState Wound(Combatant c) => calculator.WoundStateFor(c.Hp, c.Snapshot!.MaxHp);
 
     // CP:R p.186
-    public DamageOutcome Damage(Combatant c, int amount, InjuryLocation location, bool halveArmor, bool bypassArmor, bool fromAttack, HitRules? hitRules = null)
+    // noHeadDouble: Cyberskull (Interface RED 3 p.91)
+    public DamageOutcome Damage(Combatant c, int amount, InjuryLocation location, bool halveArmor, bool bypassArmor, bool fromAttack, HitRules? hitRules = null, bool noHeadDouble = false)
     {
         var notes = new List<string>();
         var before = Wound(c);
@@ -28,7 +29,7 @@ public sealed class NpcCombat(CharacterRuleBook rules, CharacterCalculator calcu
         var fullVsMelee = head ? c.Snapshot!.FullSpVsMeleeHead : c.Snapshot!.FullSpVsMeleeBody;
         var sp = DamageMath.EffectiveSp(head ? c.SpHead : c.SpBody, halveArmor && fullVsMelee != true, bypassArmor);
         var cracked = c.Injuries.Any(i => i.Name.Equals("Cracked Skull", StringComparison.OrdinalIgnoreCase));
-        var through = DamageMath.Through(amount, sp, head, cracked);
+        var through = DamageMath.Through(amount, sp, head && !noHeadDouble, cracked);
         var next = c with { Hp = Math.Max(0, c.Hp - through), Stabilized = c.Stabilized && c.Hp - through >= 1 };
         if (hitRules?.Knockout == true && c.Hp >= 1 && c.Hp - through < 1)
         {

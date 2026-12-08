@@ -376,6 +376,8 @@ export interface WeaponLine {
   hostedIn?: string | null;
   /** On a vehicle's Heavy Weapon Mount (the vehicle's name). */
   mountedOn?: string | null;
+  /** Disposable: comes loaded and can't be reloaded. */
+  noReload?: boolean;
 }
 
 export interface CyberLine {

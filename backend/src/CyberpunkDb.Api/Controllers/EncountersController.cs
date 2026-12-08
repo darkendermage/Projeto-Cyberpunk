@@ -81,6 +81,14 @@ public sealed class EncountersController(EncounterService encounters) : Controll
     [HttpPost("{id:int}/combatants/{combatantId}/cyber")]
     public Task<EncounterDetailDto> ActivateCyber(int id, string combatantId, CyberActivateRequest r, CancellationToken ct) => encounters.ActivateCyberAsync(id, combatantId, r, ct);
 
+    // EMP / Microwaver: the GM switches an implant off (or back on)
+    [HttpPost("{id:int}/combatants/{combatantId}/disable-cyber")]
+    public Task<EncounterDetailDto> DisableCyber(int id, string combatantId, DisableCyberRequest r, CancellationToken ct) => encounters.DisableCyberAsync(id, combatantId, r, ct);
+
+    // Flashbang, Teargas, EMP, Sleep, Poison... on the chosen targets (combat-rules.json areaEffects)
+    [HttpPost("{id:int}/area")]
+    public Task<EncounterDetailDto> Area(int id, AreaEffectRequest r, CancellationToken ct) => encounters.AreaEffectAsync(id, r, ct);
+
     [HttpPost("{id:int}/pending/defense")]
     public Task<EncounterDetailDto> PendingDefense(int id, PendingDefenseRequest r, CancellationToken ct) => encounters.AnswerDefenseAsync(id, r, ct);
 

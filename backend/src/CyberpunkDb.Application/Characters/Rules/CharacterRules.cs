@@ -448,7 +448,11 @@ public sealed record CharacterCyberwareRules
     public Ruled<int> WearableHumanityLoss { get; init; } = new();
     // IR5 p.99
     public Ruled<string[]> FingerOptions { get; init; } = new();
+    // Bioexotics, FBC bodies, Neuroport...: the pieces inside count for effects, cyberweapons, implant SP and frames
+    public Ruled<CyberBundle[]> Bundles { get; init; } = new();
 }
+
+public sealed record CyberBundle(string Slug, string[] Pieces);
 
 public sealed record AnyLimbOption(string Slug, bool Covering);
 
@@ -561,7 +565,9 @@ public sealed record HousingOption
 // cyberware effects on the sheet
 
 // effect: initiative (+add for rounds), ignoreWounds (rounds), top (top of the queue + extra Action, humanity dice lost),
-// chat (a line with what the target rolls, dv). Excludes: pieces that don't stack with it (Speedware).
+// chat (a line with what the target rolls, dv), area (combat-rules areaEffects on chosen targets), penalty (add to every
+// Action while on), move (add to MOVE while on), toggle (grants hazards while on), repairArmor (implant SP back to full).
+// Excludes: pieces that don't stack with it (Speedware). Toggle: stays on until switched off. Cooldown: campaign seconds.
 public sealed record CyberActivation
 {
     public string Effect { get; init; } = "chat";
@@ -570,6 +576,10 @@ public sealed record CyberActivation
     public string[] Excludes { get; init; } = [];
     public string? Humanity { get; init; }
     public int? Dv { get; init; }
+    public string? Area { get; init; }
+    public bool Toggle { get; init; }
+    public string[] Grants { get; init; } = [];
+    public int? Cooldown { get; init; }
 }
 
 public sealed record CyberwareEffectsRules
@@ -594,8 +604,13 @@ public sealed record CyberwareEffect
     public string? Condition { get; init; }
     public string? Note { get; init; }
     public string Source { get; init; } = "";
-    // a table effect: initiative, aimed, rangedFar, dodgeAnyRef, ignoreSeriously, noHeadDouble, immune, statMin, wieldBody, shield
+    // a table effect: initiative, aimed, rangedFar, dodgeAnyRef, ignoreSeriously, noHeadDouble, immune, statMin, wieldBody,
+    // shield, hardened, empCoating, healing, lowLight, note (only shown on the token)
     public string? Kind { get; init; }
+    // immune: flash, sound, teargas, gas, fire
+    public string[] Hazards { get; init; } = [];
+    // hardened: eye, internal, limb, borgware
+    public string? Scope { get; init; }
     // rangedFar: minimum meters; statMin: the floor; wieldBody: BODY used; shield: HP
     public int? Value { get; init; }
     public string[] Stats { get; init; } = [];

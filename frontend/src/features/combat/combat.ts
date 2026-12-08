@@ -83,7 +83,7 @@ export const weaponName = (w: WeaponView): string =>
 
 /** The main magazine can be reloaded (melee weapons have none, except a stun baton running on a battery). */
 export const reloadsMain = (w: WeaponView): boolean =>
-  w.magazine != null && w.magazineId == null && (!w.melee || !!w.traits?.meleeCharges);
+  w.magazine != null && w.magazineId == null && !w.noReload && (!w.melee || !!w.traits?.meleeCharges);
 
 /** Extra magazines (not the main one), for their own reload buttons. */
 export const extraMagazines = (weapon: WeaponView) => (weapon.magazines ?? []).filter((m) => m.id != null);

@@ -26,7 +26,7 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 // Numbers, weapons and skills (each one click from a server roll) and token facing. In a fight the numbers
 // come from the combat table, otherwise from the sheet.
-export function CharacterPanel({ character, encounter, token, onRoll, onTurn, onArmor, onAim, onReload, onUnjam, onPickUp, onSwitch, onImport, onCyber, onPlaceToken, busy }: {
+export function CharacterPanel({ character, encounter, token, onRoll, onTurn, onArmor, onAim, onReload, onUnjam, onPickUp, onSwitch, onImport, onCyber, onCyberUse, onPlaceToken, busy }: {
   character: PlayerCharacter | null;
   encounter: PlayerEncounter | null;
   token: TokenView | undefined;
@@ -40,8 +40,10 @@ export function CharacterPanel({ character, encounter, token, onRoll, onTurn, on
   onReload?: (weaponKey: string, magazine?: string) => void;
   /** Switches a mode that stays on the weapon (an Action on the player's Turn in a fight). */
   onSwitch?: (weaponKey: string, mode: string) => void;
-  /** switches an implant on (Sandevistan, Berserk...) in the live fight */
-  onCyber?: (slug: string) => void;
+  /** switches an implant on (Sandevistan, Berserk...) in the live fight; targets for Flashbulb and the like */
+  onCyber?: (slug: string, targets?: string[]) => void;
+  /** posts an implant in the chat (flashlight finger, Shoulder Cam...) */
+  onCyberUse?: (slug: string) => void;
   /** Imports the player's own sheet: creates it on an empty seat, or updates the GM's copy (same uid). */
   onImport?: (file: File) => void;
   /** Clears a jammed weapon (an Action on the player's Turn). */
@@ -209,7 +211,7 @@ export function CharacterPanel({ character, encounter, token, onRoll, onTurn, on
                       onSwitch={onSwitch ? (mode) => onSwitch(w.key, mode) : undefined}
                       onReload={onReload ? (magazine) => onReload(w.key, magazine) : undefined} />
                   )}
-                  {onReload && w.magazine != null && (
+                  {onReload && w.magazine != null && !w.noReload && (
                     <Button variant="ghost" icon={<RefreshCw size={14} />}
                       disabled={busy || (w.rounds ?? 0) >= w.magazine || (fightWeapon != null && encounter?.activeId !== fighter!.id)}
                       title={(w.rounds ?? 0) >= w.magazine ? t('Pente cheio.', 'Full magazine.') : fightWeapon && encounter?.activeId !== fighter!.id
@@ -233,6 +235,8 @@ export function CharacterPanel({ character, encounter, token, onRoll, onTurn, on
 
       {fighter && (
         <CyberwareActions traits={fighter.traits} active={fighter.activeCyber} onActivate={onCyber}
+          implants={fighter.implants} immuneTo={fighter.hazards} onUse={onCyberUse}
+          targets={encounter?.queue.filter((f) => f.id !== fighter.id && !f.masked && !f.dead).map((f) => ({ id: f.id, name: f.name }))}
           blocked={busy ? t('Aguarde…', 'Wait…') : encounter?.activeId !== fighter.id ? t('Aguarde seu turno: ativar é uma Ação.', 'Wait for your Turn: switching on is an Action.') : null} />
       )}
 

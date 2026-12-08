@@ -195,8 +195,11 @@ public class CharacterCalculatorTests
     [Fact]
     public void Every_cyberware_effect_cites_a_page_and_names_known_skills_and_stats()
     {
-        string[] kinds = ["initiative", "aimed", "rangedFar", "dodgeAnyRef", "ignoreSeriously", "noHeadDouble", "immune", "statMin", "wieldBody", "shield"];
-        string[] activations = ["initiative", "ignoreWounds", "top", "chat"];
+        string[] kinds = ["initiative", "aimed", "rangedFar", "dodgeAnyRef", "ignoreSeriously", "noHeadDouble", "immune", "statMin", "wieldBody", "shield",
+            "hardened", "empCoating", "healing", "lowLight", "note"];
+        string[] activations = ["initiative", "ignoreWounds", "top", "chat", "area", "penalty", "move", "toggle", "repairArmor"];
+        string[] hazards = ["flash", "sound", "teargas", "gas", "fire"];
+        var areas = CyberpunkDb.Application.Encounters.Rules.CombatRuleBook.LoadEmbedded().Document.AreaEffects.Value.Select(a => a.Id).ToList();
         foreach (var e in Rules.Document.CyberwareEffects.Effects)
         {
             // the book and page, Core or another one (Black Chrome, Interface RED...)
@@ -205,6 +208,8 @@ public class CharacterCalculatorTests
             (e.Stat is not null || e.Skills.Length > 0 || e.Note is not null).Should().BeTrue();
             if (e.Kind is { } kind) kinds.Should().Contain(kind);
             if (e.Activate is { } a) activations.Should().Contain(a.Effect);
+            if (e.Activate?.Area is { } area) areas.Should().Contain(area);
+            foreach (var hazard in e.Hazards.Concat(e.Activate?.Grants ?? [])) hazards.Should().Contain(hazard);
             if (e.Kind == "immune")
                 foreach (var injury in e.Injuries)
                     (Rules.FindCriticalInjury(InjuryLocation.Body, injury) ?? Rules.FindCriticalInjury(InjuryLocation.Head, injury)).Should().NotBeNull(injury);

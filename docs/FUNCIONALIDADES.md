@@ -117,7 +117,11 @@ As páginas citadas são as **impressas** no *Cyberpunk RED Core Rulebook* v1.25
 - Modelo anatômico com as regiões do livro e slots por região.
 - Clínica filtrada pela região, com prévia da instalação: peças-base, lado, custo, faixa de Humanity Loss e teto da terapia.
 - Instalar, remover (a peça volta ao inventário), substituir e terapia (p.229–230).
-- Efeitos do cyberware na ficha e na mesa.
+- Efeitos do cyberware na ficha e na mesa: os 237 cyberwares do catálogo foram revisados (01/12/2026). Cada um tem efeito de mesa,
+  nota no token ou fica como utilidade que dá para "Usar" no chat.
+- **Pacotes** (Bioexotics, corpos FBC, Neuroport, Romanova, Skydrivers, Sponsored Cybereye): as peças de dentro contam para efeitos,
+  armas, SP de implante e Linear Frame (IR2 p.67–72; IR3 p.96–104).
+- Enhanced Antibodies dobra a cura do Descansar (p.362).
 - Regras especiais:
   - Popup Weapons (p.365);
   - Skill Chip (p.358);
@@ -189,8 +193,15 @@ As páginas citadas são as **impressas** no *Cyberpunk RED Core Rulebook* v1.25
 - **Defesa e críticos:** esquiva com REF 8+ e −1 cumulativo (regra da casa), críticos como passos pendentes, cobertura por material e escudos (p.182–184).
 - **Dano** (p.180–181, 186–188): ambiental (fogo, eletricidade, veneno, queda), lesão crítica escolhida à mão, Death Saves, cura.
 - **Recursos:** LUCK no ataque e reroll com Sorte reservada.
-- **Cyberware em combate:** Kerenzikov, Sandevistan, Targeting Scope, escudos e imunidades. Combat Awareness do Solo NPC.
-- **Armas:** 218 armas com modos especiais (`weapon-rules.json`): pentes extras, ferrolho, travar, quebrar na falha.
+- **Cyberware em combate:** Kerenzikov, Sandevistan, Targeting Scope, escudos e imunidades, agora também nos NPCs (gerados, salvos e do
+  compêndio, lido da linha impressa). Imunes a clarão, barulho, gás lacrimogêneo, gases e fogo; blindagens contra EMP; FBC EMP Coating.
+  Ativações com alvo (Flashbulb, Laser Pointer, Gang Jazzler), liga/desliga (DeathTrance, Prehensile Cyberfoot, Kiroshi Optishield),
+  Trauma Response Nanomatrix repara a SP, recarga no relógio da campanha (Sandevistan e Berserk 1 h, Nanomatrix 1 dia).
+- **Efeito em área:** Flashbang, Teargas, EMP, Microwaver, Sleep, Poison, Biotoxin, gás tóxico e incendiário nos alvos escolhidos; cada um
+  testa contra a DV, os imunes pulam, lesões e condições duram 1 minuto (20 rodadas) e somem sozinhas (p.345–346).
+- **EMP:** desliga 2 implantes que fazem algo (nunca os blindados) por 1 minuto; o Mestre também desliga e religa à mão.
+  Combat Awareness do Solo NPC.
+- **Armas:** 218 armas com modos especiais (`weapon-rules.json`): pentes extras, ferrolho, travar, quebrar na falha, descartáveis que vêm carregadas e não recarregam (Faisal's).
 - **Fluxo:** desfazer o último ataque, encerrar combate. PCs ligados à ficha; NPCs com snapshot.
 
 **Espaço de melhoria**
@@ -252,12 +263,14 @@ As páginas citadas são as **impressas** no *Cyberpunk RED Core Rulebook* v1.25
 - **Gestão:** recompensa de fim de sessão (eb e IP), convites e assentos, link geral e túnel pela internet (Cloudflare).
 - **Mercado:** aba Mercado para abrir um Night Market aos jogadores.
 - **Fichas:** popup de cada PC com a ficha completa.
+- **Cyberware:** no token, imunidades, notas, ativações com alvo, lista de implantes com "Usar" (linha no chat) e "Desligar (EMP)";
+  botão "Efeito em área" na aba Combate.
 
 ### 9.2 Jogador
 - **Entrada:** pelo link do assento ou pelo link geral (escolhe o assento).
 - **No mapa:** move o próprio token, põe o próprio token na cena, áreas e imagens próprias.
 - **No combate:** ataca no próprio turno, recarrega, troca de modo, destrava, esquiva e Cut the Bullet, decide o crítico, termina o turno. Vê a iniciativa com "???" para quem não enxerga.
-- **Painéis:** Personagem (rolagens, armadura, artes marciais, cyberware ativável, LUCK reservada), Ficha (resumo + ficha completa), Iniciativa, Imagens, Chat e **Mercado** (quando aberto).
+- **Painéis:** Personagem (rolagens, armadura, artes marciais, cyberware ativável com alvo, "Usar" qualquer implante no chat, LUCK reservada), Ficha (resumo + ficha completa), Iniciativa, Imagens, Chat e **Mercado** (quando aberto).
 - **Ficha:** importar e baixar a própria ficha.
 
 **Espaço de melhoria**
@@ -298,7 +311,7 @@ As páginas citadas são as **impressas** no *Cyberpunk RED Core Rulebook* v1.25
 4. **Encontros em um clique** no Gerador e na Mesa (CP:R p.417–424).
 5. **Drogas de rua e vício** (CP:R p.227–230).
 6. **Reputação e Facedowns** (CP:R p.193–194).
-7. **Ataques em área pelo mapa** (CP:R p.173–174).
+7. **Ataques em área pelo mapa** (CP:R p.173–174). Os efeitos sem dano (Flashbang, EMP...) já existem como "Efeito em área"; falta o gabarito no mapa e a munição especial aplicar sozinha no ataque.
 8. **Trauma Team e cura natural** (CP:R p.222–224).
 9. **Venda de itens da ficha para o Fixer pela mesa** (IR5 p.5); a pechincha do Fixer já existe.
 10. **Livros que faltam:** conseguir os PDFs da Night City 2045, Night City Gang Guide, Everyday People, Hot Pursuit e Night Market Index v1.24 abre catálogo, NPCs e gangues novos.

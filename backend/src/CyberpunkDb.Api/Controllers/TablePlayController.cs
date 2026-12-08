@@ -203,6 +203,11 @@ public sealed class TablePlayController(
     public async Task<PlayerEncounterDto> Cyber(PlayerCyberRequest request, [FromServices] TableCyberService cyber, CancellationToken ct) =>
         await cyber.PlayerAsync(await SeatAsync(ct), request, ct);
 
+    // a utility implant in the chat (any time, not only on the Turn)
+    [HttpPost("cyber/use")]
+    public async Task<PlayerEncounterDto> CyberUse(PlayerCyberUseRequest request, [FromServices] TableCyberService cyber, CancellationToken ct) =>
+        await cyber.PlayerUseAsync(await SeatAsync(ct), request, ct);
+
     [HttpPost("defense")]
     public async Task<PlayerEncounterDto> Defense(PlayerDefenseRequest request, CancellationToken ct) => await turns.DefenseAsync(await SeatAsync(ct), request, ct);
 

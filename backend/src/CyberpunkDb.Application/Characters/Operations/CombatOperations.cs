@@ -153,7 +153,7 @@ public sealed class CombatOperations(CharacterRuleBook rules, CharacterCalculato
 
         var cyberware = sheet.Cyberware.Select(c =>
         {
-            if (change.Catalog.Find(c.ItemId) is not { } item || rules.Shared.CyberwareStoppingPower(item.Slug) is not { } max) return c;
+            if (change.Catalog.Find(c.ItemId) is not { } item || rules.ImplantSp(item.Slug) is not { } max) return c;
             var head = slot == ArmorSlot.Head;
             var current = (head ? c.CurrentSpHead : c.CurrentSp) ?? max;
             var next = Math.Max(0, current - amount);
@@ -177,7 +177,7 @@ public sealed class CombatOperations(CharacterRuleBook rules, CharacterCalculato
         var piece = sheet.Cyberware.FirstOrDefault(c => c.InstanceId == request.InstanceId)
                     ?? throw CharacterChange.Refuse("instanceId", L.T("Armadura não encontrada.", "Armor not found."));
         var item = change.Item(piece.ItemId);
-        var implantMax = rules.Shared.CyberwareStoppingPower(item.Slug) ?? throw CharacterChange.Refuse("instanceId", L.T("Esse implante não tem SP.", "That implant has no SP."));
+        var implantMax = rules.ImplantSp(item.Slug) ?? throw CharacterChange.Refuse("instanceId", L.T("Esse implante não tem SP.", "That implant has no SP."));
         var value = Bounded(request.Sp, implantMax);
         int? stored = value == implantMax ? null : value;
         var before = request.Location == ArmorSlot.Head ? piece.CurrentSpHead ?? implantMax : piece.CurrentSp ?? implantMax;

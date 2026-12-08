@@ -174,7 +174,9 @@ public sealed record WeaponLine(
     // inside a Popup Melee / Ranged Weapon: always at hand (CP:R p.365)
     string? HostedIn = null,
     // on a vehicle's Heavy Weapon Mount (CP:R p.164)
-    string? MountedOn = null)
+    string? MountedOn = null,
+    // disposable (weapon-rules.json noReload): comes loaded, no reload
+    bool NoReload = false)
 {
     public int AttackTotal => SkillTotal + (AttackBonuses?.Sum(p => p.Value) ?? 0);
 }

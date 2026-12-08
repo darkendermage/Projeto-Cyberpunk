@@ -30,7 +30,9 @@ public sealed record WeaponView(
     bool Destroyed = false,
     // bolt action: "jammed" after every shot until the bolt is worked
     bool Bolt = false,
-    WeaponTraits? Traits = null)
+    WeaponTraits? Traits = null,
+    // disposable: the magazine can't be refilled
+    bool NoReload = false)
 {
     // null when the weapon has no such mode
     public WeaponView? Pick(string? modeId) =>
@@ -73,8 +75,12 @@ public sealed record FighterView(
     // GM's choice for the players' Initiative queue (Combatant.QueueName)
     bool? QueueName = null,
     // NPCs: Role and Rank from the snapshot (a Solo's Combat Awareness is set in the fight)
-    string? Role = null, int RoleRank = 0)
+    string? Role = null, int RoleRank = 0,
+    // the implants (packages opened) with what EMP knocked out, the hazards it's immune to and the EMP Coating layers left
+    IReadOnlyList<ImplantView>? Implants = null, IReadOnlyList<string>? Hazards = null, int EmpCoatingLeft = 0)
 {
+    public bool Immune(string? hazard) => hazard is not null && (Hazards?.Contains(hazard, StringComparer.OrdinalIgnoreCase) ?? false);
+
     public bool HasCyberware(string slug) => Cyberware?.Contains(slug, StringComparer.OrdinalIgnoreCase) ?? false;
 
     public int Awareness(string key) => CombatAwareness?.GetValueOrDefault(key) ?? 0;
@@ -84,6 +90,9 @@ public sealed record FighterView(
     public bool CrackedSkull => Injuries.Any(i => i.Name.Equals("Cracked Skull", StringComparison.OrdinalIgnoreCase));
     public WeaponView? Weapon(string key) => Weapons.FirstOrDefault(w => w.Key == key);
 }
+
+// DisabledUntil: last Round it's off after an EMP / Microwaver
+public sealed record ImplantView(string Slug, string Name, string? Effect, bool Hardened, int? DisabledUntil);
 
 // what a Special Move's requirements read: STATs, skill levels and the level in a form (null = unknown, allowed)
 public sealed record MoveCheck(Func<string, int?> Stat, Func<string, int?> Skill, Func<string, int> FormLevel);
@@ -95,16 +104,19 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
 
     // player characters
 
-    public FighterView ForPc(Combatant c, CharacterDetailDto detail)
+    public FighterView ForPc(Combatant c, CharacterDetailDto detail, NpcCatalog? catalog = null)
     {
         var r = detail.Report;
-        var traits = r.CyberTraits ?? [];
+        var cyber = CyberState(r.CyberTraits ?? [], CombatImplants.FromReport(r.Cyberware, characterRules, catalog), c);
+        var traits = cyber.Traits;
         var on = c.ActiveCyber;
         // Berserk on (Edgerunners Mission Kit p.36): the Wound State penalty left after Pain Editor stops counting
         var berserk = traits.FirstOrDefault(t => t.Activate?.Effect == "ignoreWounds" && on.ContainsKey(t.Slug));
         var painEditor = r.Health.WoundState == WoundState.Seriously && traits.Any(t => t.Kind == "ignoreSeriously");
         var woundLeft = painEditor ? 0 : r.Health.WoundActionPenalty;
-        var berserkFix = berserk is not null ? -woundLeft : 0;
+        // DeathTrance on: -4 to every Action (Interface RED 3 p.85)
+        List<ValuePart> fixParts = [.. berserk is not null && woundLeft != 0 ? [new ValuePart(berserk.Label, -woundLeft)] : Array.Empty<ValuePart>(), .. ActivePenalties(traits, on)];
+        var berserkFix = fixParts.Sum(p => p.Value);
         int Stat(string key) => r.Stats.FirstOrDefault(s => s.Key == key)?.Effective ?? 0;
         int Skill(string id, string stat) => (r.Skills.FirstOrDefault(s => s.SkillId == id && s.Specialization is null)?.Total ?? Stat(stat) + r.ActionPenalty) + berserkFix;
         var body = r.Health.BodyForDerived;
@@ -113,14 +125,15 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         var cyberarm = r.Cyberware.Any(x => x.Slug.Equals("cyberarm", StringComparison.OrdinalIgnoreCase));
 
         string SkillLabel(string id) => r.Skills.FirstOrDefault(s => s.SkillId == id && s.Specialization is null) is { } line ? L.SkillName(line.Name, line.NamePt) : id;
-        var weapons = r.Weapons.Where(w => w.Equipped).Select(w =>
+        // an implant knocked out by EMP doesn't attack
+        var weapons = r.Weapons.Where(w => w.Equipped && !(w.Cyberware && c.DisabledCyber.ContainsKey(w.Slug ?? ""))).Select(w =>
         {
             var bonus = w.AttackBonuses?.Sum(p => p.Value) ?? 0;
             var view = new WeaponView(
                 w.InstanceId, w.Name, w.Class, w.SkillId ?? "", w.AttackTotal + berserkFix, w.AutofireTotal + bonus + berserkFix, w.Damage ?? "", w.Rof ?? 1,
                 w.Magazine is null ? null : w.LoadedRounds, w.Magazine, w.AutofireMultiplier, w.SkillId == "melee-weapon", w.SkillId == "melee-weapon",
                 Quality: w.Quality, Jammed: w.Jammed, Thrown: c.Thrown.Contains(w.InstanceId),
-                AttackParts: [new ValuePart(w.SkillName ?? w.SkillId ?? w.Name, w.SkillTotal), .. w.AttackBonuses ?? [], .. berserkFix != 0 ? [new ValuePart(berserk!.Label, berserkFix)] : Array.Empty<ValuePart>()]);
+                AttackParts: [new ValuePart(w.SkillName ?? w.SkillId ?? w.Name, w.SkillTotal), .. w.AttackBonuses ?? [], .. fixParts]);
             var bonuses = (w.AttackBonuses ?? []).Where(p => !p.Label.StartsWith(L.T("Qualidade Excellent", "Excellent Quality"), StringComparison.Ordinal)).ToList();
             var context = new WeaponContext(id => Skill(id, SkillStat(id)), SkillLabel, Math.Max(body, wieldBody), bonuses, w.Mode,
                 id => w.Magazines?.TryGetValue(id, out var n) == true ? n : null, false, w.Destroyed, w.MinBody);
@@ -146,17 +159,41 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         return new FighterView(c.Id, c.Kind, c.Name, c.Side, c.Initiative,
             r.Health.CurrentHp, r.Health.MaxHp, r.Health.WoundState, r.ActionPenalty + berserkFix, r.Health.StabilizationDv,
             r.Armor.Body.Sp, r.Armor.Head.Sp, r.Armor.Body.MaxSp ?? r.Armor.Body.Sp, r.Armor.Head.MaxSp ?? r.Armor.Head.Sp,
-            Stat("REF"), Stat("DEX"), body, Stat("WILL"), Stat("MOVE"),
+            Stat("REF"), Stat("DEX"), body, Stat("WILL"), Math.Max(Math.Min(1, Stat("MOVE")), Stat("MOVE") + ActiveMove(traits, on)),
             Skill("evasion", "DEX"), Skill("athletics", "DEX"), Skill("concentration", "WILL"),
             weapons,
             r.ActiveInjuries.Where(i => i.Status == InjuryStatus.Active).Select(i => new InjuryView(i.Name, i.Location, i.Effect, i.RaisesDeathSave)).ToList(),
             [.. detail.Sheet.Combat.Conditions, .. c.Conditions],
             r.Health.DeathSavePenalty, r.Health.DeathSave, r.Health.MustRollDeathSave, detail.Sheet.Combat.Conditions.Contains("Morto"),
             detail.Sheet.Combat.Stabilized, c.CoverId, c.CharacterId, detail.Version, null,
-            CombatAwareness: awareness, Cyberware: r.Cyberware.Select(x => x.Slug).ToList(), LuckAvailable: r.LuckAvailable,
+            CombatAwareness: awareness, Cyberware: cyber.Implants.Select(i => i.Slug).ToList(), LuckAvailable: r.LuckAvailable,
             ShieldHp: shield?.ShieldHp, ShieldHpMax: shield?.ShieldHpMax, CutTheBullet: cutTheBullet,
-            Traits: traits, InitiativeParts: InitiativeParts(traits, on), DodgeAnyRef: traits.Any(t => t.Kind == "dodgeAnyRef"), ActiveCyber: on);
+            Traits: traits, InitiativeParts: InitiativeParts(traits, on), DodgeAnyRef: traits.Any(t => t.Kind == "dodgeAnyRef"), ActiveCyber: on,
+            Implants: cyber.Implants, Hazards: cyber.Hazards, EmpCoatingLeft: cyber.Coating);
     }
+
+    // what the implants do right now: pieces knocked out by EMP drop out, switched-on toggles add their hazards
+    public static (List<CyberTraitLine> Traits, List<ImplantView> Implants, List<string> Hazards, int Coating) CyberState(
+        IReadOnlyList<CyberTraitLine> all, IReadOnlyList<CombatImplant> implants, Combatant c)
+    {
+        var off = c.DisabledCyber;
+        var traits = all.Where(t => !off.ContainsKey(t.Slug)).ToList();
+        var views = implants.GroupBy(i => i.Slug, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+            .Select(i => new ImplantView(i.Slug, i.Name, i.Effect, CombatImplants.Hardened(i, all), off.TryGetValue(i.Slug, out var until) ? until : null))
+            .ToList();
+        var hazards = traits.Where(t => t.Kind == "immune").SelectMany(t => t.Hazards ?? [])
+            .Concat(traits.Where(t => t.Activate?.Effect == "toggle" && c.ActiveCyber.ContainsKey(t.Slug)).SelectMany(t => t.Activate!.Grants))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var coating = Math.Max(0, traits.Where(t => t.Kind == "empCoating").Sum(t => t.Count) - c.EmpCoatingUsed);
+        return (traits, views, hazards, coating);
+    }
+
+    // switched-on pieces that penalize every Action (DeathTrance) or MOVE (Prehensile Cyberfoot)
+    public static IEnumerable<ValuePart> ActivePenalties(IEnumerable<CyberTraitLine> traits, IReadOnlyDictionary<string, ActiveCyberState> on) =>
+        traits.Where(t => t.Activate?.Effect == "penalty" && on.ContainsKey(t.Slug)).Select(t => new ValuePart(t.Label, t.Activate!.Add));
+
+    public static int ActiveMove(IEnumerable<CyberTraitLine> traits, IReadOnlyDictionary<string, ActiveCyberState> on) =>
+        traits.Where(t => t.Activate?.Effect == "move" && on.ContainsKey(t.Slug)).Sum(t => t.Activate!.Add);
 
     // Kerenzikov +2 always; a Speedware switched on (Sandevistan +3) replaces what it excludes (CP:R p.359, Speedware doesn't stack)
     public static IReadOnlyList<ValuePart> InitiativeParts(IReadOnlyList<CyberTraitLine> traits, IReadOnlyDictionary<string, ActiveCyberState> on)
@@ -174,14 +211,23 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         var s = c.Snapshot ?? throw new InvalidOperationException(L.T($"{c.Name} não tem ficha de combate.", $"{c.Name} has no combat sheet."));
         var wound = calculator.WoundStateFor(c.Hp, s.MaxHp);
         var d = characterRules.Document.Derived;
+        int Stat(string key) => s.Stats.GetValueOrDefault(key);
+        // the NPC's implants at the table (same rules as the PC sheet)
+        var allTraits = CyberwareEffects.Traits(characterRules, CyberwareEffects.Active(characterRules, s.Implants.Select(i => (i.Slug, i.Name)), Stat),
+            s.Implants.Select(i => i.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        var cyber = CyberState(allTraits, s.Implants, c);
+        var traits = cyber.Traits;
+        var on = c.ActiveCyber;
         var (woundAction, woundMove) = wound switch
         {
             WoundState.Seriously => (d.SeriouslyWounded.Value.ActionPenalty, 0),
             WoundState.Mortally => (d.MortallyWounded.Value.ActionPenalty, d.MortallyWounded.Value.MovePenalty),
             _ => (0, 0),
         };
-        var penalty = woundAction + c.Injuries.Sum(i => i.ActionPenalty ?? 0);
-        int Stat(string key) => s.Stats.GetValueOrDefault(key);
+        // Pain Editor drops the Seriously penalty (CP:R p.359); Berserk on drops both (Edgerunners Mission Kit p.34)
+        if (wound == WoundState.Seriously && traits.Any(t => t.Kind == "ignoreSeriously")) woundAction = 0;
+        if (traits.Any(t => t.Activate?.Effect == "ignoreWounds" && on.ContainsKey(t.Slug))) (woundAction, woundMove) = (0, 0);
+        var penalty = woundAction + c.Injuries.Sum(i => i.ActionPenalty ?? 0) + ActivePenalties(traits, on).Sum(p => p.Value);
         int Skill(string key)
         {
             if (s.Skills.TryGetValue(key, out var b)) return b + penalty;
@@ -196,7 +242,7 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
             _ => null,
         };
 
-        var weapons = s.Weapons.Select(w =>
+        var weapons = s.Weapons.Where(w => !(w.Key.StartsWith("cw:", StringComparison.Ordinal) && c.DisabledCyber.ContainsKey(w.Slug ?? ""))).Select(w =>
         {
             var view = new WeaponView(
                 w.Key, w.Name, w.Class, w.Skill, (w.AttackBase ?? Skill(w.Skill)) + (w.AttackBase is null ? 0 : penalty),
@@ -214,7 +260,7 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         if (precision > 0) weapons = weapons.Select(w => WithPrecision(w, precision)).ToList();
 
         var basePenalty = c.Injuries.Count(i => i.DeathSave);
-        var move = Math.Max(Stat("MOVE") + woundMove + c.Injuries.Sum(i => i.MovePenalty ?? 0), wound == WoundState.Mortally ? d.MortallyWounded.Value.MoveMinimum : 0);
+        var move = Math.Max(Stat("MOVE") + woundMove + c.Injuries.Sum(i => i.MovePenalty ?? 0) + ActiveMove(traits, on), wound == WoundState.Mortally ? d.MortallyWounded.Value.MoveMinimum : 0);
         return new FighterView(c.Id, c.Kind, c.Name, c.Side, c.Initiative,
             c.Hp, s.MaxHp, wound, penalty, Dv(wound),
             c.SpBody, c.SpHead, s.MaxSpBody, s.MaxSpHead,
@@ -226,7 +272,10 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
             c.CoverId, null, null, s.Source,
             s.Stats.Select(x => new NamedValueDto(x.Key, x.Key.ToUpperInvariant(), x.Value)).ToList(),
             s.Skills.Select(x => new NamedValueDto(x.Key, SkillLabel(x.Key), Skill(x.Key))).OrderBy(x => x.Label, StringComparer.OrdinalIgnoreCase).ToList(),
-            CombatAwareness: c.Awareness.Count > 0 ? c.Awareness : null, Role: s.Role, RoleRank: s.RoleRank);
+            CombatAwareness: c.Awareness.Count > 0 ? c.Awareness : null, Role: s.Role, RoleRank: s.RoleRank,
+            Cyberware: s.Implants.Select(i => i.Slug).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            Traits: traits.Count > 0 ? traits : null, InitiativeParts: InitiativeParts(traits, on), DodgeAnyRef: traits.Any(t => t.Kind == "dodgeAnyRef"),
+            ActiveCyber: on, Implants: cyber.Implants.Count > 0 ? cyber.Implants : null, Hazards: cyber.Hazards, EmpCoatingLeft: cyber.Coating);
     }
 
     // NPC ammo for an extra magazine (Tommyknocker shotgun, Crowd Buster battery...)
@@ -308,7 +357,9 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
         }
         // implants that attack (Wolvers, Mantis Blades, Popup Shotgun...), always at hand: one weapon per kind, as on the
         // PC sheet; launchers carry the book's shots as their magazine
-        foreach (var line in report.CyberLines.GroupBy(l => l.Slug, StringComparer.OrdinalIgnoreCase).Select(g => g.First()))
+        // packages count their pieces (BigKatt's Wolvers)
+        var implants = CombatImplants.From(report.CyberLines.Select(l => catalog.Find(l.ItemId)).OfType<CatalogItem>(), characterRules, catalog);
+        foreach (var line in implants.GroupBy(l => l.Slug, StringComparer.OrdinalIgnoreCase).Select(g => g.First()))
         {
             if (WeaponRuleBook.Embedded.Cyber(line.Slug) is not { } cw) continue;
             weapons.Add(new CombatWeapon
@@ -333,11 +384,12 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
             Weapons = weapons,
             Role = sheet.Role,
             RoleRank = sheet.RoleRank,
+            Implants = implants,
         };
     }
 
     // Printed stat block. Blank stats are skipped, armored values win, weapons keep the printed attack total.
-    public CombatSnapshot Compendium(CompendiumNpc npc)
+    public CombatSnapshot Compendium(CompendiumNpc npc, NpcCatalog? catalog = null)
     {
         var sheet = npc.Sheet ?? throw new InvalidOperationException($"{npc.Name} não tem ficha oficial.");
         var stats = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -370,6 +422,8 @@ public sealed class FighterViews(CharacterRuleBook characterRules, CharacterCalc
             FullSpVsMeleeBody = FullSpVsMelee("Body"),
             FullSpVsMeleeHead = FullSpVsMelee("Head"),
             Cyberarm = sheet.Cyberware.Any(c => c.Contains("Cyberarm", StringComparison.OrdinalIgnoreCase)),
+            // the printed weapons already list the cyberweapons; these feed the table effects
+            Implants = catalog is null ? [] : CombatImplants.FromCompendium(sheet.Cyberware, characterRules, catalog),
             Weapons = sheet.Weapons.Select((w, i) =>
             {
                 var skill = NpcCompendium.SkillKey(w.Skill, npcRules) ?? w.Skill.ToLowerInvariant();

@@ -501,7 +501,7 @@ public sealed class RoleAbilityOperations(CharacterRuleBook rules, CharacterCalc
         return sheet;
     }
 
-    // natural healing: BODY per full day of rest, +2 a day with Antibiotic (CP:R p.150, p.222-223)
+    // natural healing: BODY per full day of rest (2x with Enhanced Antibodies, CP:R p.362), +2 a day with Antibiotic (CP:R p.150, p.222-223)
     public CharacterSheet Rest(CharacterSheet sheet, RestRequest r, CharacterChange change)
     {
         RequireFinalized(sheet);
@@ -511,9 +511,11 @@ public sealed class RoleAbilityOperations(CharacterRuleBook rules, CharacterCalc
         var body = report.Stats.First(s => s.Key == "BODY").Effective;
         var antibioticDays = sheet.Effects.FirstOrDefault(e => e.Kind == "antibiotic") is { } ab
             ? (int)Math.Min(days, Math.Max(0, (ab.ExpiresAt - change.GameNow + Day - 1) / Day)) : 0;
-        var heal = body * days + 2 * antibioticDays;
-        return combat.Heal(sheet, new HealRequest(0, heal, L.T($"Descanso de {days} dia(s) ({R.Medtech.NaturalHealing.Source}{(antibioticDays > 0 ? $", Antibiotic +{2 * antibioticDays}" : "")})",
-            $"{days} day(s) of rest ({R.Medtech.NaturalHealing.Source}{(antibioticDays > 0 ? $", Antibiotic +{2 * antibioticDays}" : "")})")), change);
+        var antibodies = report.CyberTraits?.FirstOrDefault(t => t.Kind == "healing");
+        var heal = body * (antibodies?.Value ?? 1) * days + 2 * antibioticDays;
+        var extra = (antibioticDays > 0 ? $", Antibiotic +{2 * antibioticDays}" : "") + (antibodies is null ? "" : $", {antibodies.Label} ×{antibodies.Value}");
+        return combat.Heal(sheet, new HealRequest(0, heal, L.T($"Descanso de {days} dia(s) ({R.Medtech.NaturalHealing.Source}{extra})",
+            $"{days} day(s) of rest ({R.Medtech.NaturalHealing.Source}{extra})")), change);
     }
 
     public static string Clock(long seconds)

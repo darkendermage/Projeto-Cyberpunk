@@ -309,7 +309,13 @@
     },
     "faisal-s-onlychance": {
       "source": "Toggle's Temple p.8",
-      "notes": [{ "pt": "Vem carregada e não pode ser recarregada.", "en": "Comes loaded and can't be reloaded." }]
+      "noReload": true,
+      "notes": [{ "pt": "Descartável: vem carregada e não pode ser recarregada.", "en": "Disposable: comes loaded and can't be reloaded." }]
+    },
+    "faisal-s-convenience": {
+      "source": "Toggle's Temple p.5",
+      "noReload": true,
+      "notes": [{ "pt": "Descartável: vem carregada da vending machine e não pode ser recarregada.", "en": "Disposable: comes loaded from the vending machine and can't be reloaded." }]
     },
     "flamethrower": {
       "source": "CP:R p.348",
@@ -728,6 +734,18 @@
     "dartgun-cyberfinger": {
       "source": "Black Chrome p.24", "class": "HeavyPistol", "skill": "handgun", "damage": "1d6", "rof": 1, "exotic": true, "shots": 1,
       "notes": [{ "pt": "Dardo: o efeito vem da munição carregada (Poison, Biotoxin...).", "en": "Dart: the effect comes from the loaded ammo (Poison, Biotoxin...)." }]
+    },
+    "popup-net-launcher": {
+      "source": "Black Chrome p.21", "class": "Shotgun", "skill": "shoulder-arms", "damage": "1d6", "rof": 1, "exotic": true, "shots": 1,
+      "base": {
+        "shells": "none", "maxRange": 25, "noCrit": true,
+        "effect": { "pt": "Rede: o alvo fica preso, sem Move Action, sem armas de duas mãos e com −2 em ações físicas (só uma rede por alvo).", "en": "Net: the target is grappled, no Move Action, no two-handed weapons and −2 to physical Actions (one net per target)." }
+      },
+      "notes": [{ "pt": "Tabela de alcance do Shotgun Slug, até 25 m/yds; sai e guarda sem Ação.", "en": "Shotgun Slug range table, up to 25 m/yds; drawn and stowed without an Action." }]
+    },
+    "wirecutter-scissor-cyberfingers": {
+      "source": "Black Chrome p.26", "class": "LightMelee", "skill": "melee-weapon", "damage": "1d6", "rof": 2, "quality": "Poor",
+      "notes": [{ "pt": "Tesoura/corta-arame: arma corpo a corpo leve de qualidade Poor, num aperto.", "en": "Scissors/wirecutters: a Poor Quality Light Melee Weapon in a pinch." }]
     }
   }
 }

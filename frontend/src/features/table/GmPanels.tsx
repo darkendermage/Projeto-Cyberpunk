@@ -6,8 +6,9 @@ import { SAVE_STATUS_LABEL, useAutoSave } from './useAutoSave';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Crosshair, ArrowDown, Flag, ArrowUp, Copy, Download, ExternalLink, Plus, Power, Radio, RotateCcw, RotateCw, SkipForward, Swords, Trash2, Upload,
+  Crosshair, ArrowDown, Flag, ArrowUp, Copy, Download, ExternalLink, Plus, Power, Radio, RotateCcw, RotateCw, SkipForward, Swords, Trash2, Upload, Zap,
 } from 'lucide-react';
+import { AreaEffectDialog } from '../combat/AreaEffectDialog';
 import { problemMessage, useCharacters } from '../../api/characters';
 import { useEncounterCommand, useEncounterRules, useEncounters } from '../../api/encounters';
 import type { EncounterDetail, WeaponView } from '../../api/encounterTypes';
@@ -340,7 +341,8 @@ export function TokenInspector({ scene, token, seats, encounter, act, onDone, on
         </div>
       </div>
 
-      {fighter && encounter && <FighterQuick fighter={fighter} encounterId={encounter.id} sceneId={scene.id} onAim={onAim ? (w, modeId) => onAim(fighter, w, modeId) : undefined} />}
+      {fighter && encounter && <FighterQuick fighter={fighter} encounterId={encounter.id} sceneId={scene.id} onAim={onAim ? (w, modeId) => onAim(fighter, w, modeId) : undefined}
+        others={encounter.queue.filter((f) => f.id !== fighter.id && !f.dead).map((f) => ({ id: f.id, name: f.name }))} />}
 
       <div className={styles.rowBetween}>
         <AutoSaveNote status={status} />
@@ -351,7 +353,11 @@ export function TokenInspector({ scene, token, seats, encounter, act, onDone, on
 }
 
 // Head/body armor with +/- (a PC's goes to the sheet) and the weapons, rolled in the chat.
-function FighterQuick({ fighter, encounterId, sceneId, onAim }: { fighter: EncounterDetail['queue'][number]; encounterId: number; sceneId?: number; onAim?: (weapon: WeaponView, modeId?: string | null) => void }) {
+function FighterQuick({ fighter, encounterId, sceneId, onAim, others }: {
+  fighter: EncounterDetail['queue'][number]; encounterId: number; sceneId?: number; onAim?: (weapon: WeaponView, modeId?: string | null) => void;
+  /** who this fighter's implants can hit */
+  others: { id: string; name: string }[];
+}) {
   const toast = useToast();
   const command = useEncounterCommand(encounterId);
   const [secret, setSecret] = useState(false);
@@ -376,7 +382,10 @@ function FighterQuick({ fighter, encounterId, sceneId, onAim }: { fighter: Encou
         <>
           <Switch checked={secret} onChange={setSecret} label={t('Rolar em segredo', 'Roll in secret')} />
           <CyberwareActions traits={fighter.traits} active={fighter.activeCyber} blocked={command.isPending ? t('Aguarde…', 'Wait…') : null}
-            onActivate={sceneId ? (slug) => void tableApi.cyber(sceneId, fighter.id, slug).catch((e) => toast.notify(problemMessage(e), 'error')) : undefined} />
+            implants={fighter.implants} immuneTo={fighter.hazards} coating={fighter.empCoatingLeft} targets={others}
+            onActivate={sceneId ? (slug, targets) => void tableApi.cyber(sceneId, fighter.id, slug, targets).catch((e) => toast.notify(problemMessage(e), 'error')) : undefined}
+            onUse={sceneId ? (slug) => void tableApi.cyberUse(sceneId, fighter.id, slug).catch((e) => toast.notify(problemMessage(e), 'error')) : undefined}
+            onDisable={(slug, off) => command.mutate({ path: `combatants/${fighter.id}/disable-cyber`, body: { slug, off } }, { onError: (e) => toast.notify(problemMessage(e), 'error') })} />
           <MartialMoves inFight={!!onAim} onRoll={(formula, label) => void roll(formula, 'Check', label)}
             forms={fighter.weapons.filter((w) => w.key.startsWith('martial-arts:')).map((w) => ({ form: w.key.split(':')[1], total: w.attackTotal }))} />
           {fighter.weapons.map((w) => {
@@ -453,6 +462,7 @@ export function CombatTab({ scene, encounter, act, onSelectToken }: { scene: Sce
   const command = useEncounterCommand(scene.encounterId ?? 0);
   const rules = useEncounterRules();
   const [adding, setAdding] = useState(false);
+  const [area, setArea] = useState(false);
   if (!scene.encounterId) {
     return (
       <div className={styles.stack}>
@@ -531,10 +541,18 @@ export function CombatTab({ scene, encounter, act, onSelectToken }: { scene: Sce
       </div>
       <div className={styles.row}>
         <Button icon={<Plus size={15} />} disabled={!rules.data} onClick={() => setAdding(true)}>{t('Adicionar combatentes', 'Add fighters')}</Button>
+        <Button icon={<Zap size={15} />} disabled={!rules.data?.rules.areaEffects || encounter.queue.length === 0} onClick={() => setArea(true)}
+          title={t('Flashbang, gás, EMP, Sleep, Poison: cada alvo testa e os imunes pulam (CP:R p.345–346).', 'Flashbang, gas, EMP, Sleep, Poison: each target rolls and the immune skip it (CP:R p.345–346).')}>
+          {t('Efeito em área', 'Area effect')}
+        </Button>
         {untokened && <Button icon={<Swords size={15} />} onClick={() => act(() => tableApi.addEncounterTokens(scene.id), t('Tokens criados.', 'Tokens created.'))}>{t('Pôr no mapa quem está sem token', 'Put the ones without a token on the map')}</Button>}
       </div>
       <Link to={`/combat/${scene.encounterId}`} target="_blank" className={styles.link}>{t('Ataques, dano e cobertura na mesa de combate completa', 'Attacks, damage and cover on the full combat table')} <ExternalLink size={12} /></Link>
       {rules.data && <AddCombatantsDialog open={adding} onClose={() => setAdding(false)} rules={rules.data} busy={command.isPending} run={addRun} />}
+      {rules.data?.rules.areaEffects && (
+        <AreaEffectDialog open={area} onClose={() => setArea(false)} rules={rules.data.rules.areaEffects.value} fighters={encounter.queue} busy={command.isPending}
+          onRun={(effect, targetIds, source) => run('area', { effect, targetIds, source })} />
+      )}
     </div>
   );
 }

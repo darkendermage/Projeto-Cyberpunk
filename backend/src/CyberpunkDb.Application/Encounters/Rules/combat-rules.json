@@ -142,6 +142,40 @@
   },
   "environmentNoCrits": { "value": true, "source": "CP:R p.181 (Damage caused by environmental factors like fire and radiation cannot cause Critical Injuries)" },
 
+  "areaEffects": {
+    "source": "CP:R p.345-346 (munições sem dano: quem é atingido testa; 1 minuto = 20 rodadas de 3 s, p.126)",
+    "value": [
+      { "id": "flashbang", "label": "Flashbang", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 15, "rounds": 20,
+        "injuries": [{ "name": "Damaged Eye", "location": "Head", "immune": "flash" }, { "name": "Damaged Ear", "location": "Head", "immune": "sound" }],
+        "source": "CP:R p.346 (Anyone hit by your attack must instead attempt to beat a DV15 Resist Torture/Drugs Check. Anyone who fails suffers the Damaged Eye and Damaged Ear Critical Injuries for the next minute. You do not take the Bonus Damage)" },
+      { "id": "teargas", "label": "Teargas", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 13, "rounds": 20, "immune": "teargas",
+        "injuries": [{ "name": "Damaged Eye", "location": "Head" }],
+        "source": "CP:R p.346 (Anyone with meat eyes hit by your attack must instead attempt to beat a DV13 Resist Torture/Drugs Check. Anyone who fails suffers the Damaged Eye Critical injury for the next minute)" },
+      { "id": "emp", "label": "EMP", "skill": "cybertech", "stat": "TECH", "dv": 15, "rounds": 20, "disable": 2,
+        "source": "CP:R p.345 (Anyone hit by your attack must instead attempt to beat a DV15 Cybertech Check. If they fail, the GM chooses 2 pieces of their Cyberware or carried electronics to become inoperable for 1 minute)" },
+      { "id": "microwaver", "label": "Microwaver", "skill": "cybertech", "stat": "TECH", "dv": 15, "rounds": 20, "disable": 2,
+        "source": "CP:R p.348 (Microwaver: o alvo testa Cybertech DV15; se falhar, dois cyberwares ou eletrônicos param por 1 minuto)" },
+      { "id": "sleep", "label": "Sleep", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 13, "rounds": 20, "conditions": ["Prone", "Inconsciente"],
+        "source": "CP:R p.346 (Anyone meat hit... DV13 Resist Torture/Drugs Check. Anyone who fails is now Prone and Unconscious for 1 minute or until they are woken by taking damage)" },
+      { "id": "poison", "label": "Poison", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 13, "damage": "2d6",
+        "source": "CP:R p.346 (Anyone meat hit... DV13 Resist Torture/Drugs Check. Anyone who fails is dealt 2d6 damage directly to their HP)" },
+      { "id": "biotoxin", "label": "Biotoxin", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 15, "damage": "3d6",
+        "source": "CP:R p.345 (Anyone meat hit... DV15 Resist Torture/Drugs Check. Anyone who fails is dealt 3d6 damage directly to their HP)" },
+      { "id": "toxic-gas", "label": "Gás tóxico", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 13, "damage": "2d6", "immune": "gas",
+        "complementary": true, "note": "Nuvem de gás que precisa ser inalada (o jato da Pursuit Security, fumaça tóxica...): o veneno leve do livro; Nasal Filters anulam." },
+      { "id": "incendiary", "label": "Incendiário", "ignite": "fire-mild", "immune": "fire",
+        "source": "CP:R p.346 (whenever you deal damage to a target through their armor, you ignite the target... 2 damage directly to their HP whenever they end their Turn)" },
+      { "id": "flashbulb", "label": "Flashbulb", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 15, "rounds": 20, "cyber": true,
+        "injuries": [{ "name": "Damaged Eye", "location": "Head", "immune": "flash" }],
+        "source": "Black Chrome p.18" },
+      { "id": "laser-pointer", "label": "Laser Pointer", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 13, "rounds": 20, "cyber": true,
+        "injuries": [{ "name": "Damaged Eye", "location": "Head", "immune": "flash" }],
+        "source": "Black Chrome p.25 (With four or more Laser Pointer Cyberfingers... DV13 Resist Torture/Drugs Check... Damaged Eye Critical Injury for 1 minute. With eight... until treated)" },
+      { "id": "gang-jazzler", "label": "Gang Jazzler", "skill": "resist-torture-drugs", "stat": "WILL", "dv": 13, "rounds": 20, "cyber": true, "conditions": ["Inconsciente"],
+        "source": "Interface RED 3 p.85" }
+    ]
+  },
+
   "generic": {
     "value": { "ref": 6, "dex": 6, "body": 6, "will": 6, "move": 6, "hp": 35, "spBody": 11, "spHead": 11, "attackBase": 12, "evasionBase": 10, "damage": "3d6", "weaponClass": "HeavyPistol" },
     "complementary": true,

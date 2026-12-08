@@ -10,7 +10,7 @@ Documentação para quem vai mexer no código. A apresentação do aplicativo pa
 |---|---|
 | Backend | 199 arquivos C# (cerca de 27 mil linhas) em 4 projetos, 10 controllers, 6 arquivos de regras JSON (cerca de 6.300 linhas, cada valor com página) |
 | Frontend | 276 arquivos TS/TSX (cerca de 33 mil linhas), 25 rotas |
-| Testes | 839 no backend (unitários + integração em SQLite com o seed real) e 312 no frontend (vitest) |
+| Testes | 845 no backend (unitários + integração em SQLite com o seed real) e 315 no frontend (vitest) |
 | Dados | 1.084 itens no catálogo, 404 NPCs nomeados, 23 gangues, 1.177 linhas do Night Market Index, 218 armas atacando em todos os modos |
 | Entregas | 174 commits, releases por tag até a v1.13.0, executável único de cerca de 56 MB com atualização automática |
 
@@ -115,8 +115,8 @@ Para produção, rode `npm run build` e copie `frontend/dist` para `backend/src/
 ### Testes
 
 ```bash
-cd backend && dotnet test     # 839 testes: filtros, validação, gerador de NPCs e gangues, Compêndio de NPCs (dados e API), regras de personagem (criação, loja, cyberware, veículos, Hustle, hospital), Night Market, Arquiteturas de NET, Friday Night Firefight (incl. a varredura das 218 armas em todos os modos), Mesa Virtual (porta dos jogadores, assentos, link geral, cenas, combate ao vivo, dados e chat, mercado, recompensa, túnel), atualização automática e integração da API (SQLite + seed real)
-cd frontend && npm test       # 312 testes: filtros, URL, editor de NPCs, Compêndio, tabela de alcance, perícias, Lifepath, anatomia do cyberware, veículos, carteira, hospital, Hustle, Night Market, combate e Mesa Virtual (grade, áreas, tokens, mira, dados 3D, ícones de lesão, mercado)
+cd backend && dotnet test     # 845 testes: filtros, validação, gerador de NPCs e gangues, Compêndio de NPCs (dados e API), regras de personagem (criação, loja, cyberware, veículos, Hustle, hospital), Night Market, Arquiteturas de NET, Friday Night Firefight (incl. a varredura das 218 armas em todos os modos), Mesa Virtual (porta dos jogadores, assentos, link geral, cenas, combate ao vivo, dados e chat, mercado, recompensa, túnel), atualização automática e integração da API (SQLite + seed real)
+cd frontend && npm test       # 315 testes: filtros, URL, editor de NPCs, Compêndio, tabela de alcance, perícias, Lifepath, anatomia do cyberware, veículos, carteira, hospital, Hustle, Night Market, combate e Mesa Virtual (grade, áreas, tokens, mira, dados 3D, ícones de lesão, mercado)
 ```
 
 ## Arquitetura
@@ -350,6 +350,7 @@ Atalhos: Ctrl+S salva na hora; Alt+1 a Alt+5 trocam de aba (Personagem, Caminho 
 - **Armadura de implante por local** (Subdermal, Skinweave...), ablada separada na cabeça e no corpo.
 - **Skill Chip** feito para uma perícia, com preço por (x2) (CP:R p.358). **Chipware Sockets** repetíveis num Neural Link (CP:R p.359).
 - **Granadas e foguetes como munição** (CP:R p.345), recarregando lançadores.
+- **Armas descartáveis** (`noReload` no `weapon-rules.json`): Faisal's Convenience e OnlyChance (Toggle's Temple p.5 e p.8) saem da loja com o pente cheio de Basic Ammo e não recarregam na ficha, no combate nem na mesa; a ficha mostra "Descartável" no lugar do botão.
 - **Membro de carne:** Wolvers e outras opções de mão e pé vão num braço ou perna de carne (clínica e loja). **Implanted Linear Frame** confere BODY (com cyberware, sem o frame) e o número de Grafted Muscle (CP:R p.367; IR5 p.143).
 - **Hospital** (CP:R p.225): paga-se só a maior DV escolhida (DV10 50eb · 13 100eb · 15 500eb · 17+ 1.000eb) e todas as lesões com DV de Treatment igual ou menor saem tratadas; opção sem custo para o Medtech da equipe.
 - **The Hustle** (CP:R p.381–385, "side gigs"): com 7 dias livres o personagem rola 1d6 na tabela da Role e o Rank da Role Ability escolhe a coluna (1–4, 5–7, 8–10). As 10 tabelas estão em `economy.hustle`. O app rola ou aceita o dado da mesa; multiclasse escolhe a Role; o valor vai para o saldo e o histórico. No popup da mesa, o resultado também vai para o chat.
@@ -372,6 +373,25 @@ As sete Roles que eram só texto ganharam mecânica (CP:R p.144–162). As tabel
 
 - **Relógio da campanha:** segundos desde o início da campanha, guardados com as configurações da mesa. O mestre avança na Mesa (+1 rodada, minuto, hora, 8 horas, dia, semana) e cada rodada nova do combate anda 3 segundos (CP:R p.126). Quando o relógio passa do fim de um efeito (Stim por 1 hora, Antibiotic por 7 dias), ele sai da ficha com uma linha no histórico; os "uma vez por dia" esperam pelo relógio. Na ficha, o painel **Efeitos e descanso** mostra um relógio que esvazia para cada efeito, e "Descansar" aplica a cura natural (BODY por dia, +2 com Antibiotic, CP:R p.222–223).
 - **Ainda sem mecânica:** as ações do Maker do Tech (consertar, melhorar, fabricar, inventar) e a corrida de Netrunning numa Arquitetura.
+
+### Cyberware na mesa
+
+Os 237 cyberwares do catálogo foram revisados um a um (levantamento em `docs/superpowers/specs/2026-12-01-cyberware-mesa.md`). Todo efeito
+vem do `character-rules.json` (`cyberwareEffects`, `cyberware.bundles`) e do `combat-rules.json` (`areaEffects`), sempre com a página.
+
+| O quê | Como funciona | Fonte |
+|---|---|---|
+| Pacotes | Bioexotics, corpos FBC, Neuroport, Romanova, Skydrivers e Sponsored Cybereye abrem nas peças: BigKatt dá Wolvers, Sandevistan, Reflex Co-Processor e 2× Grafted Muscle; a SP do pacote é a da melhor peça; o Linear Frame de dentro conta para o BODY | IR2 p.67–72; IR3 p.96–104 |
+| NPCs | Gerados, salvos e do compêndio levam o cyberware para o combate (o do compêndio é lido da linha impressa) e ganham Kerenzikov, Pain Editor, Reflex Co-Processor, Cyberskull, imunidades e ativações | CP:R p.359–367 |
+| Imunidades | Anti-Dazzle e Kiroshi Optishield (clarão), Level Damper (barulho), dois Cybereyes ou Monovision (gás lacrimogêneo, que exige olhos de carne), Nasal Filters (gases), FBC Brimstone Coating (fogo: não toma dano de fogo nem pega fogo) | CP:R p.360–363; IR3 p.86, p.106 |
+| Efeito em área | Flashbang, Teargas, EMP, Microwaver, Sleep, Poison, Biotoxin, gás tóxico e incendiário: cada alvo rola STAT + perícia + 1d10 contra a DV; lesões sem o dano bônus e condições duram 1 minuto (20 rodadas) e saem sozinhas | CP:R p.345–346, p.348 |
+| EMP | Desliga 2 implantes que fazem algo, nunca os blindados (Hardened Casing, Shield, Shielding, Borgware Hardened); a FBC EMP Coating gasta uma camada no lugar; o Mestre desliga e religa à mão | CP:R p.345, p.367; BC p.17–20; IR3 p.106 |
+| Ativações | Flashbulb, Laser Pointer e Gang Jazzler pedem o alvo; DeathTrance (−4 nas Ações) e Prehensile Cyberfoot (−4 de MOVE) ficam ligados até desligar; Trauma Response Nanomatrix devolve a SP; recarga pelo relógio: Sandevistan e Berserk 1 hora, Nanomatrix 1 dia | BC p.18–25; IR3 p.85–108; CP:R p.359; EMK p.34 |
+| Utilidades | Lanterna, isqueiro, câmera, agentes, rádio...: "Usar" manda uma linha no chat com o efeito; os de movimento e sentidos aparecem como nota no token | vários |
+
+- Popup Net Launcher (rede, 25 m) e Wirecutter Cyberfingers viraram armas; Enhanced Antibodies dobra a cura do Descansar (CP:R p.362).
+- **Regra complementar:** as blindagens contra EMP protegem o tipo de peça inteiro (olho, interno, membro, Borgware); o livro fala de um olho, um membro ou uma peça de Borgware.
+- **Ainda sem automação:** munição especial no próprio ataque (o Mestre usa "Efeito em área"), Netrunning (slots de deck, Self-ICE, Ex-Disk) e drogas de rua (AutoInjector, Airhypo).
 
 ### Ficha na Mesa Virtual (paridade)
 

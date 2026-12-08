@@ -10,7 +10,7 @@ public sealed record PlayerSkillDto(string Key, string SkillId, string Name, str
     IReadOnlyList<Characters.Calculation.ValuePart>? SituationalParts = null);
 
 // add 1d10
-public sealed record PlayerWeaponDto(string Key, string Name, int AttackTotal, string? Damage, int? Magazine, int Rounds, int? AutofireTotal);
+public sealed record PlayerWeaponDto(string Key, string Name, int AttackTotal, string? Damage, int? Magazine, int Rounds, int? AutofireTotal, bool NoReload = false);
 
 // max null = nothing to repair
 public sealed record PlayerArmorDto(int SpHead, int? MaxSpHead, int SpBody, int? MaxSpBody);
@@ -67,7 +67,7 @@ public static class PlayerCharacters
             r.Stats.Select(s => new PlayerStatDto(s.Key, s.Effective)).ToList(),
             r.Skills.Select(s => new PlayerSkillDto(s.Key, s.SkillId, s.Name, s.NamePt, s.Specialization, s.Category, s.Total, s.SituationalParts)).ToList(),
             r.Weapons.Where(w => w.Equipped).Select(w => new PlayerWeaponDto(w.InstanceId, w.Name, w.AttackTotal, w.Damage, w.Magazine, w.LoadedRounds,
-                w.AutofireTotal + (w.AttackBonuses?.Sum(p => p.Value) ?? 0))).ToList(),
+                w.AutofireTotal + (w.AttackBonuses?.Sum(p => p.Value) ?? 0), w.NoReload)).ToList(),
             new PlayerArmorDto(r.Armor.Head.Sp, r.Armor.Head.MaxSp, r.Armor.Body.Sp, r.Armor.Body.MaxSp));
     }
 }

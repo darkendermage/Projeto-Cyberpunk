@@ -153,7 +153,7 @@ public sealed partial class EncounterService(
                 var npc = compendium.Require(compendiumId);
                 if (npc.Sheet is null)
                     throw RequestValidationException.For("compendiumNpcId", L.T("Este NPC não tem ficha oficial.", "This NPC has no official sheet."));
-                var snapshot = views.Compendium(npc);
+                var snapshot = views.Compendium(npc, await catalogs.GetAsync(ct));
                 for (var i = 0; i < count; i++)
                     added.Add(Npc(s, added, NameOf(r.Name ?? npc.Name, i, count), r.Side, CombatantKind.Npc, snapshot));
             }
@@ -210,56 +210,6 @@ public sealed partial class EncounterService(
             next = next with { ActiveId = s.ActiveId ?? next.Queue.FirstOrDefault()?.Id };
             notices.Add(L.T("Iniciativa rolada.", "Initiative rolled."));
             return Log(next, null, "initiative", $"Iniciativa ({combat.Document.Initiative.Source}): {string.Join("; ", lines)}.");
-        }, ct);
-
-    // Implants switched on at the table (character-rules.json cyberwareEffects.activate): Speedware raises the stored
-    // Initiative (without stacking with what it excludes) until it runs out; Berserk drops the wound penalties; David's
-    // Sandevistan jumps to the top and costs Humanity; the rest is a line in the log for the chat.
-    public Task<EncounterDetailDto> ActivateCyberAsync(int id, string combatantId, CyberActivateRequest r, CancellationToken ct) =>
-        MutateAsync(id, r.Version, async (s, _, notices) =>
-        {
-            var c = Require(s, combatantId);
-            var fighters = await ViewsAsync(s, ct);
-            var f = fighters[c.Id];
-            var trait = f.Traits?.FirstOrDefault(t => t.Slug == r.Slug && t.Activate is not null)
-                        ?? throw RequestValidationException.For("slug", L.T("Esse cyberware não é ativável neste personagem.", "That cyberware can't be switched on for this character."));
-            var a = trait.Activate!;
-            if (c.ActiveCyber.ContainsKey(trait.Slug))
-                throw RequestValidationException.For("slug", L.T($"{trait.Label} já está ligado.", $"{trait.Label} is already on."));
-            var until = s.Round + Math.Max(1, a.Rounds ?? 1) - 1;
-            string line;
-            switch (a.Effect)
-            {
-                case "initiative":
-                {
-                    var excluded = (f.Traits ?? []).Where(t => t.Kind == "initiative" && a.Excludes.Contains(t.Slug, StringComparer.OrdinalIgnoreCase)).Sum(t => t.Add);
-                    var delta = c.Initiative is null ? 0 : a.Add - excluded;
-                    c = c with { Initiative = c.Initiative + delta, ActiveCyber = new(c.ActiveCyber) { [trait.Slug] = new ActiveCyberState(until, delta) } };
-                    line = L.T($"+{a.Add} na Iniciativa até o fim da rodada {until}{(excluded > 0 ? $" (não acumula com {excluded:+0})" : "")}.",
-                        $"+{a.Add} to Initiative until the end of Round {until}{(excluded > 0 ? $" (doesn't stack with {excluded:+0})" : "")}.");
-                    break;
-                }
-                case "ignoreWounds":
-                    c = c with { ActiveCyber = new(c.ActiveCyber) { [trait.Slug] = new ActiveCyberState(until) } };
-                    line = L.T($"Ignora as penalidades de ferimento até o fim da rodada {until}.", $"Ignores wound penalties until the end of Round {until}.");
-                    break;
-                case "top":
-                {
-                    var top = s.Combatants.Where(x => x.Id != c.Id && x.Initiative is not null).Select(x => x.Initiative!.Value).DefaultIfEmpty(0).Max();
-                    c = c with { Initiative = top + 1, TieBreak = 0 };
-                    var loss = a.Humanity is { } expr ? Characters.Operations.Dice.Roll(expr, dice) ?? 0 : 0;
-                    if (loss > 0 && c.CharacterId is { } pc) await characters.LoseHumanityAsync(pc, loss, trait.Label, ct);
-                    line = L.T($"Vai ao topo da Iniciativa e ganha uma Ação extra{(loss > 0 ? $"; perde {loss} de Humanidade ({a.Humanity})" : "")}.",
-                        $"Goes to the top of the Initiative and gains an extra Action{(loss > 0 ? $"; loses {loss} Humanity ({a.Humanity})" : "")}.");
-                    break;
-                }
-                default:
-                    line = trait.Note;
-                    break;
-            }
-            s = Replace(s, c);
-            if (s.ActiveId is null && c.Initiative is not null) s = s with { ActiveId = s.Queue.FirstOrDefault()?.Id };
-            return Log(s, c.Id, "cyber", line);
         }, ct);
 
     private static string Label(Dictionary<string, FighterView> fighters, string id, string slug) =>
@@ -367,6 +317,8 @@ public sealed partial class EncounterService(
                     foreach (var (slug, _) in ended)
                         next = Log(next, c.Id, "cyber", L.T($"{c.Name}: {Label(fighters, c.Id, slug)} desligou.", $"{c.Name}: {Label(fighters, c.Id, slug)} switched off."));
                 }
+                // EMP'd implants come back, a Flashbang's minute ends
+                next = await ExpireTimedAsync(next, round, ct);
             }
             var view = fighters[actor.Id];
             // Ranger boomerang comes back to a Targeting Scope (Black Chrome p.100)
@@ -796,6 +748,13 @@ public sealed partial class EncounterService(
                   ?? throw RequestValidationException.For("environmentId", L.T($"'{environmentId}' não existe.", $"'{environmentId}' doesn't exist."));
         var fighters = await ViewsAsync(s, ct);
         var target = fighters.GetValueOrDefault(combatantId) ?? throw new NotFoundException(L.T("Combatente não encontrado.", "Combatant not found."));
+        // FBC Brimstone Coating: no fire damage and can't be set on fire (Interface RED 3 p.106)
+        if (env.Id.StartsWith("fire", StringComparison.Ordinal) && target.Immune("fire"))
+        {
+            var burning = Require(s, target.Id);
+            s = Replace(s, burning with { Conditions = burning.Conditions.Where(x => !x.StartsWith("OnFire:")).ToList() });
+            return Log(s, target.Id, "environment", L.T($"{target.Name}: imune a fogo ({ImmuneBy(target, "fire")}).", $"{target.Name}: immune to fire ({ImmuneBy(target, "fire")})."));
+        }
         var rolled = AttackResolver.RollDice(env.Damage, typed, dice);
         var (next, _, through, after, _) = await DamageAsync(s, target, rolled.Sum(), InjuryLocation.Body, false, env.BypassArmor, false, null,
             env.Label, fromAttack: false, [], notices, ct);
@@ -830,16 +789,26 @@ public sealed partial class EncounterService(
         }
 
         var c = Require(s, target.Id);
-        var outcome = npcCombat.Damage(c, amount, location, halve, bypass, fromAttack, rules);
+        var outcome = npcCombat.Damage(c, amount, location, halve, bypass, fromAttack, rules, target.Traits?.Any(t => t.Kind == "noHeadDouble") ?? false);
         notes.AddRange(outcome.Notes);
         var updated = outcome.Combatant;
         string? critName = null;
         if (!noCrit && (critical || (fromAttack && outcome.Before == WoundState.Mortally && outcome.Through > 0)))
         {
             var def = npcCombat.RollCritical(location, updated.Injuries.Where(i => i.Location == location).Select(i => i.Name), critRoll, dice);
-            updated = npcCombat.AddCritical(updated, def, location);
             critName = def.Name;
-            notes.Add(L.T($"Critical Injury: {def.Name}. {def.Effect} (+{characterRules.Document.Combat.CriticalInjury.Value.BonusDamage} no HP)", $"Critical Injury: {def.Name}. {L.D(def.Effect)} (+{characterRules.Document.Combat.CriticalInjury.Value.BonusDamage} to HP)"));
+            if (ImmuneTo(target, def.Name) is { } immune)
+            {
+                // the implant stops the injury, the bonus damage still lands (same as the PC sheet)
+                var bonus = characterRules.Document.Combat.CriticalInjury.Value.BonusDamage;
+                updated = updated with { Hp = Math.Max(0, updated.Hp - bonus) };
+                notes.Add(L.T($"Critical Injury {def.Name} não acontece ({immune}); +{bonus} no HP.", $"Critical Injury {def.Name} doesn't happen ({immune}); +{bonus} to HP."));
+            }
+            else
+            {
+                updated = npcCombat.AddCritical(updated, def, location);
+                notes.Add(L.T($"Critical Injury: {def.Name}. {def.Effect} (+{characterRules.Document.Combat.CriticalInjury.Value.BonusDamage} no HP)", $"Critical Injury: {def.Name}. {L.D(def.Effect)} (+{characterRules.Document.Combat.CriticalInjury.Value.BonusDamage} to HP)"));
+            }
         }
         var after2 = npcCombat.Wound(updated);
         if (after2 != outcome.Before) notices.Add($"{c.Name}: {Translate(after2)}.");
@@ -863,6 +832,11 @@ public sealed partial class EncounterService(
         {
             var c = Require(s, target.Id);
             if (c.Injuries.Any(i => i.Name == name)) return (s, already);
+            if (ImmuneTo(target, name) is { } immune)
+            {
+                notes.Add(L.T($"{name} não acontece ({immune}).", $"{name} doesn't happen ({immune})."));
+                return (s, already);
+            }
             s = Replace(s, npcCombat.AddCritical(c, def, where));
         }
         var what = cause ?? L.T("Tiro na perna", "Shot to the leg");
@@ -877,6 +851,8 @@ public sealed partial class EncounterService(
             var c = Require(s, combatantId);
             var fighters = await ViewsAsync(s, ct);
             var weapon = fighters[c.Id].Weapon(r.Weapon) ?? throw RequestValidationException.For("weapon", L.T("Arma não encontrada.", "Weapon not found."));
+            if (weapon.NoReload && r.Magazine is null)
+                throw RequestValidationException.For("weapon", L.T($"{weapon.Name} é descartável e não pode ser recarregada.", $"{weapon.Name} is disposable and can't be reloaded."));
             // main magazine, or an extra one (Tommyknocker shotgun, Crowd Buster battery...)
             var magazine = weapon.Magazines?.FirstOrDefault(m => m.Id == r.Magazine)
                            ?? (r.Magazine is null && weapon.Magazine is { } capacity ? new MagazineView(null, L.T("Pente", "Magazine"), weapon.Rounds ?? 0, capacity, false) : null)
@@ -975,20 +951,28 @@ public sealed partial class EncounterService(
             {
                 if (c.Injuries.Any(i => i.Name.Equals(def.Name, StringComparison.OrdinalIgnoreCase)))
                     throw RequestValidationException.For("name", L.T($"{c.Name} já sofre de {def.Name}.", $"{c.Name} already has {def.Name}."));
+                if (ImmuneTo((await ViewsAsync(s, ct))[c.Id], def.Name) is { } immune)
+                {
+                    var bonus = r.BonusDamage ? characterRules.Document.Combat.CriticalInjury.Value.BonusDamage : 0;
+                    s = Replace(s, c with { Hp = Math.Max(0, c.Hp - bonus) });
+                    return Log(s, c.Id, "injury", L.T($"{c.Name}: {def.Name} não acontece ({immune}){(bonus > 0 ? $"; +{bonus} no HP" : "")}.", $"{c.Name}: {def.Name} doesn't happen ({immune}){(bonus > 0 ? $"; +{bonus} to HP" : "")}."));
+                }
                 s = Replace(s, npcCombat.AddCritical(c, def, r.Location, r.BonusDamage));
             }
             return Log(s, c.Id, "injury", L.T($"{c.Name}: Critical Injury {def.Name}{(r.BonusDamage ? " (+5 de dano)" : "")}.", $"{c.Name}: Critical Injury {def.Name}{(r.BonusDamage ? " (+5 damage)" : "")}."));
         }, ct);
 
     public Task<EncounterDetailDto> ConditionAsync(int id, string combatantId, ConditionRequest r, CancellationToken ct) =>
-        MutateAsync(id, r.Version, (s, _, _) =>
+        MutateAsync(id, r.Version, async (s, _, _) =>
         {
             var c = Require(s, combatantId);
             if (string.IsNullOrWhiteSpace(r.Condition)) throw RequestValidationException.For("condition", L.T("Informe a condição.", "Enter the condition."));
             var condition = r.Condition.Trim();
+            if (r.On && condition.StartsWith("OnFire:") && (await ViewsAsync(s, ct))[c.Id] is { } f && f.Immune("fire"))
+                throw RequestValidationException.For("condition", L.T($"{c.Name} não pega fogo ({ImmuneBy(f, "fire")}).", $"{c.Name} can't be set on fire ({ImmuneBy(f, "fire")})."));
             var list = r.On ? c.Conditions.Where(x => !x.StartsWith("OnFire:") || !condition.StartsWith("OnFire:")).Append(condition).Distinct().ToList()
                             : c.Conditions.Where(x => x != condition).ToList();
-            return Task.FromResult(Log(Replace(s, c with { Conditions = list }), c.Id, "condition", $"{c.Name}: {(r.On ? "+" : "−")} {condition}."));
+            return Log(Replace(s, c with { Conditions = list }), c.Id, "condition", $"{c.Name}: {(r.On ? "+" : "−")} {condition}.");
         }, ct);
 
     // cover
@@ -1113,13 +1097,14 @@ public sealed partial class EncounterService(
     private async Task<Dictionary<string, FighterView>> ViewsAsync(EncounterState s, CancellationToken ct)
     {
         var result = new Dictionary<string, FighterView>();
+        var catalog = s.Combatants.Any(c => c.Kind == CombatantKind.Pc) ? await catalogs.GetAsync(ct) : null;
         foreach (var c in s.Combatants)
         {
             var dodgePenalty = -c.DodgesThisRound * combat.Document.DodgePenaltyPerAttempt.Value;
             if (c.Kind != CombatantKind.Pc) { result[c.Id] = views.ForNpc(c) with { DodgePenalty = dodgePenalty, QueueName = c.QueueName }; continue; }
             try
             {
-                result[c.Id] = views.ForPc(c, await characters.GetAsync(c.CharacterId!.Value, ct)) with { RoundFlags = c.RoundFlags, DodgePenalty = dodgePenalty, QueueName = c.QueueName };
+                result[c.Id] = views.ForPc(c, await characters.GetAsync(c.CharacterId!.Value, ct), catalog) with { RoundFlags = c.RoundFlags, DodgePenalty = dodgePenalty, QueueName = c.QueueName };
             }
             catch (NotFoundException)
             {

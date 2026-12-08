@@ -248,6 +248,7 @@ public sealed class CharacterCreationService(
                     Worn = item.Worn,
                     Origin = ItemOrigin.Starting,
                     PricePaid = 0,
+                    Weapon = InventoryOperations.Preloaded(catalogItem, change.Catalog),
                 });
             }
         }

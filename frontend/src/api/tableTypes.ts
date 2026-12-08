@@ -1,7 +1,7 @@
 import type { PortraitFocus } from '../lib/portraitFocus';
 import type { ItemCondition, PriceCategory, Stall, WeaponQuality } from './nightMarketTypes';
 /** Types of /api/table and /api/table/play (Application/Table). */
-import type { ActiveCyberState, AttackMode, CombatantKind, CombatSide, CyberTrait, PendingView, WeaponView, WoundState } from './encounterTypes';
+import type { ActiveCyberState, AttackMode, CombatantKind, CombatSide, CyberTrait, ImplantView, PendingView, WeaponView, WoundState } from './encounterTypes';
 
 export type GridType = 'Square' | 'None';
 export type TokenVisibility = 'All' | 'Gm' | 'Seats';
@@ -232,6 +232,9 @@ export interface PlayerFighter {
   activeCyber?: Record<string, ActiveCyberState> | null;
   /** In the fight but unknown to this seat: named "???" and nothing else is sent. */
   masked?: boolean;
+  /** Own fighter: every implant (to use it in the chat) and the hazards it's immune to. */
+  implants?: ImplantView[] | null;
+  hazards?: string[] | null;
 }
 
 export interface PlayerEncounter {
@@ -262,7 +265,7 @@ export interface PlayerCharacter {
 }
 
 /** An equipped weapon: attackTotal is the skill total (add 1d10). */
-export interface PlayerWeapon { key: string; name: string; attackTotal: number; damage: string | null; magazine: number | null; rounds: number; autofireTotal: number | null }
+export interface PlayerWeapon { key: string; name: string; attackTotal: number; damage: string | null; magazine: number | null; rounds: number; autofireTotal: number | null; noReload?: boolean }
 
 /** SP worn on the head and the body; the max is null where nothing can be repaired. */
 export interface PlayerArmor { spHead: number; maxSpHead: number | null; spBody: number; maxSpBody: number | null }

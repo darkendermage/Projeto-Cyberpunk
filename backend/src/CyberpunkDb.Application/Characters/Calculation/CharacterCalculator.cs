@@ -165,20 +165,28 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
                 state.Mode, state.Magazines, state.Destroyed, w.MinBody,
                 extraMagazines is { Count: > 0 } ? extraMagazines : null, switchModes is { Count: > 0 } ? switchModes : null,
                 HostedIn: host?.Name,
-                MountedOn: mount is null ? null : mount.Nickname ?? catalog.Find(mount.ItemId)?.Name));
+                MountedOn: mount is null ? null : mount.Nickname ?? catalog.Find(mount.ItemId)?.Name,
+                NoReload: weaponRule?.NoReload == true));
         }
 
         // Implants that attack: one line per kind (a pair of Wolvers is one weapon), always at hand. No magazine on the
         // sheet: the shots are counted by hand. Poor Quality jams don't apply here (nothing to unjam on the sheet).
-        foreach (var c in sheet.Cyberware.GroupBy(c => c.ItemId).Select(g => g.First()))
+        // a package's weapons (BigKatt's Wolvers, Romanova's Talon Feet) are lines of their own: "{package}:{slug}"
+        var attacking = sheet.Cyberware
+            .Select(c => (c.InstanceId, Item: catalog.Find(c.ItemId)))
+            .Where(x => x.Item is not null)
+            .SelectMany(x => rules.BundlePieces(x.Item!.Slug).Select(catalog.Find).OfType<CatalogItem>()
+                .Select(p => (InstanceId: $"{x.InstanceId}:{p.Slug}", Item: (CatalogItem?)p)).Prepend(x))
+            .GroupBy(x => x.Item!.Slug, StringComparer.OrdinalIgnoreCase).Select(g => g.First());
+        foreach (var c in attacking)
         {
-            if (catalog.Find(c.ItemId) is not { } item || Encounters.Rules.WeaponRuleBook.Embedded.Cyber(item.Slug) is not { } cw) continue;
+            if (c.Item is not { } item || Encounters.Rules.WeaponRuleBook.Embedded.Cyber(item.Slug) is not { } cw) continue;
             var skill = skills.FirstOrDefault(s => s.Key.Equals(cw.Skill, StringComparison.OrdinalIgnoreCase));
             var bonuses = new List<ValuePart>();
             if (cw.Quality == WeaponQuality.Excellent) bonuses.Add(new ValuePart(L.T("Qualidade Excellent (CP:R p.344)", "Excellent Quality (CP:R p.344)"), 1));
             if (PrecisionAttack(sheet) is > 0 and var precision) bonuses.Add(new ValuePart("Precision Attack", precision));
             lines.Add(new WeaponLine(
-                c.InstanceId, c.ItemId, item.Name, cw.Class, cw.Skill, skill?.NamePt ?? skill?.Name, skill?.Total ?? 0, cw.Damage, cw.Rof,
+                c.InstanceId, item.Id, item.Name, cw.Class, cw.Skill, skill?.NamePt ?? skill?.Name, skill?.Total ?? 0, cw.Damage, cw.Rof,
                 null, 0, null, null, null, null, [], cw.Exotic, 0, [], true,
                 cw.Quality == WeaponQuality.Poor ? WeaponQuality.Standard : cw.Quality, false, bonuses, item.Slug,
                 Cyberware: true, Shots: cw.Shots));
@@ -297,7 +305,7 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
 
     // Before armor and wounds: base + modifiers + cyberware (Grafted Muscle, Bone Lace, capped, CP:R p.363).
     // For BODY, an Implanted Linear Frame wins if higher (p.367).
-    private static (int Value, List<ValuePart> Parts, string? CyberSource) StatWithCyberware(
+    private (int Value, List<ValuePart> Parts, string? CyberSource) StatWithCyberware(
         CharacterSheet sheet, NpcCatalog catalog, List<ActiveCyberwareEffect> effects, string key)
     {
         var parts = sheet.Modifiers
@@ -316,7 +324,8 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
 
         if (key.Equals("BODY", StringComparison.OrdinalIgnoreCase))
         {
-            var frame = sheet.Cyberware.Select(c => catalog.Find(c.ItemId))
+            // a package's frame counts too (Ursaform's Sigma, Interface RED 2 p.70)
+            var frame = rules.WithBundles(sheet.Cyberware.Select(c => catalog.Find(c.ItemId)).OfType<CatalogItem>(), catalog)
                 .Where(i => i?.Armor is { Implanted: true, BodyValue: not null })
                 .MaxBy(i => i!.Armor!.BodyValue);
             if (frame is not null && frame.Armor!.BodyValue!.Value > value)
@@ -430,8 +439,8 @@ public sealed class CharacterCalculator(CharacterRuleBook rules)
 
         var implants = sheet.Cyberware
             .Select(c => (Entry: c, Item: catalog.Find(c.ItemId)))
-            .Where(x => x.Item is not null && rules.Shared.CyberwareStoppingPower(x.Item.Slug) is not null)
-            .Select(x => (x.Entry, Item: x.Item!, Max: rules.Shared.CyberwareStoppingPower(x.Item!.Slug)!.Value))
+            .Where(x => x.Item is not null && rules.ImplantSp(x.Item.Slug) is not null)
+            .Select(x => (x.Entry, Item: x.Item!, Max: rules.ImplantSp(x.Item!.Slug)!.Value))
             .ToList();
 
         ArmorLocationReport Location(ArmorSlot slot)

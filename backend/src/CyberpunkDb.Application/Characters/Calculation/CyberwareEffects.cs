@@ -16,21 +16,25 @@ public sealed record CyberEffectLine(string Item, string Description, string Sou
 // What an implant does at the table, for fights and rolls. Slug: the first installed piece behind it.
 public sealed record CyberTraitLine(
     string Slug, string Label, string? Kind, int Add, int? Value, IReadOnlyList<string> Stats, IReadOnlyList<string> Injuries,
-    string Note, string Source, CyberActivation? Activate);
+    string Note, string Source, CyberActivation? Activate, IReadOnlyList<string>? Hazards = null, string? Scope = null, int Count = 1);
 
 public static class CyberwareEffects
 {
-    // Uncovered implants plus options in worn hosts (other inventory items don't count).
-    public static List<ActiveCyberwareEffect> Active(CharacterRuleBook rules, CharacterSheet sheet, NpcCatalog catalog)
+    // Uncovered implants plus options in worn hosts (other inventory items don't count), packages opened.
+    public static List<ActiveCyberwareEffect> Active(CharacterRuleBook rules, CharacterSheet sheet, NpcCatalog catalog) =>
+        Active(rules, rules.WithBundles(WearableCyberware.Working(rules, sheet, catalog), catalog).Select(i => (i.Slug, i.Name)), sheet.Stat);
+
+    // NPCs: the pieces of the combat snapshot (packages already opened)
+    public static List<ActiveCyberwareEffect> Active(CharacterRuleBook rules, IEnumerable<(string Slug, string Name)> pieces, Func<string, int> stat)
     {
-        var installed = WearableCyberware.Working(rules, sheet, catalog)
+        var installed = pieces
             .GroupBy(i => i.Slug, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => (Count: g.Count(), g.First().Name), StringComparer.OrdinalIgnoreCase);
 
         var active = new List<ActiveCyberwareEffect>();
         foreach (var e in rules.Document.CyberwareEffects.Effects)
         {
-            if (e.UnlessStat is { } gate && sheet.Stat(gate) >= (e.UnlessMin ?? int.MaxValue)) continue;
+            if (e.UnlessStat is { } gate && stat(gate) >= (e.UnlessMin ?? int.MaxValue)) continue;
             if (e.AllOf.Length > 0)
             {
                 if (e.AllOf.All(installed.ContainsKey))
@@ -45,15 +49,16 @@ public static class CyberwareEffects
         return active;
     }
 
-    public static List<CyberTraitLine> Traits(CharacterRuleBook rules, IEnumerable<ActiveCyberwareEffect> active, CharacterSheet sheet, NpcCatalog catalog)
-    {
-        var slugs = sheet.Cyberware.Select(c => catalog.Find(c.ItemId)?.Slug).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return active.Where(a => a.Effect.Kind is not null || a.Effect.Activate is not null)
+    public static List<CyberTraitLine> Traits(CharacterRuleBook rules, IEnumerable<ActiveCyberwareEffect> active, CharacterSheet sheet, NpcCatalog catalog) =>
+        Traits(rules, active, rules.WithBundles(sheet.Cyberware.Select(c => catalog.Find(c.ItemId)?.Slug).OfType<string>())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+    public static List<CyberTraitLine> Traits(CharacterRuleBook rules, IEnumerable<ActiveCyberwareEffect> active, IReadOnlySet<string> slugs) =>
+        active.Where(a => a.Effect.Kind is not null || a.Effect.Activate is not null)
             .Select(a => new CyberTraitLine(a.Effect.Items.Concat(a.Effect.AllOf).FirstOrDefault(slugs.Contains) ?? a.Effect.Items.FirstOrDefault() ?? "",
                 a.Label, a.Effect.Kind, a.Effect.Add, a.Effect.Value, a.Effect.Stats, a.Effect.Injuries, Describe(rules, a),
-                CharacterRuleBook.Page(a.Effect.Source), a.Effect.Activate))
+                CharacterRuleBook.Page(a.Effect.Source), a.Effect.Activate, a.Effect.Hazards, a.Effect.Scope, a.Count))
             .ToList();
-    }
 
     public static List<CyberEffectLine> Lines(CharacterRuleBook rules, IEnumerable<ActiveCyberwareEffect> active) =>
         active.Select(a => new CyberEffectLine(a.Label, Describe(rules, a), CharacterRuleBook.Page(a.Effect.Source))).ToList();

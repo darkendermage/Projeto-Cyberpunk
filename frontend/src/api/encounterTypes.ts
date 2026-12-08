@@ -53,6 +53,8 @@ export interface WeaponView {
   destroyed?: boolean;
   /** Bolt action: "jammed" after every shot until the bolt is worked (an Action). */
   bolt?: boolean;
+  /** Disposable: the magazine can't be refilled. */
+  noReload?: boolean;
   traits?: WeaponTraits | null;
 }
 
@@ -149,13 +151,35 @@ export interface FighterView {
   /** NPCs: Role and Rank from the sheet they joined with (a Solo gets Combat Awareness, CP:R p.146). */
   role?: string | null;
   roleRank?: number;
+  /** Every implant (packages opened), with what EMP knocked out and what's hardened. */
+  implants?: ImplantView[] | null;
+  /** Hazards it's immune to (flash, sound, teargas, gas, fire). */
+  hazards?: string[] | null;
+  /** FBC EMP Coating layers left. */
+  empCoatingLeft?: number;
 }
+
+export interface ImplantView { slug: string; name: string; effect: string | null; hardened: boolean; disabledUntil: number | null }
 
 /** What an implant does at the table (character-rules.json cyberwareEffects). */
 export interface CyberTrait {
   slug: string; label: string; kind: string | null; add: number; value: number | null; stats: string[]; injuries: string[];
   note: string; source: string;
-  activate: { effect: 'initiative' | 'ignoreWounds' | 'top' | 'chat'; add: number; rounds: number | null; excludes: string[]; humanity: string | null; dv: number | null } | null;
+  activate: {
+    effect: 'initiative' | 'ignoreWounds' | 'top' | 'chat' | 'area' | 'penalty' | 'move' | 'toggle' | 'repairArmor';
+    add: number; rounds: number | null; excludes: string[]; humanity: string | null; dv: number | null;
+    area?: string | null; toggle?: boolean; grants?: string[]; cooldown?: number | null;
+  } | null;
+  hazards?: string[] | null;
+  scope?: string | null;
+  count?: number;
+}
+
+/** A no-damage effect the targets roll against (combat-rules.json areaEffects, CP:R p.345-346). */
+export interface AreaEffectRule {
+  id: string; label: string; skill: string | null; stat: string | null; dv: number | null; rounds: number | null;
+  injuries: { name: string; location: string; immune: string | null }[]; conditions: string[]; damage: string | null;
+  disable: number; ignite: string | null; immune: string | null; cyber: boolean; source: string | null; note: string | null;
 }
 export interface ActiveCyberState { untilRound: number; initiativeDelta: number }
 
@@ -293,6 +317,7 @@ export interface CombatRulesDocument {
   coverRules: Ruled<string>;
   shields: Ruled<string>;
   environment: Ruled<{ id: string; label: string; damage: string; bypassArmor: boolean; note: string }[]>;
+  areaEffects?: Ruled<AreaEffectRule[]>;
   generic: Ruled<{ ref: number; dex: number; body: number; hp: number;
     spBody: number; spHead: number; attackBase: number;
     evasionBase: number; damage: string; weaponClass: string }>;

@@ -32,7 +32,12 @@ public class WeaponModeSheetTests
     private static readonly CatalogItem PistolRounds = new(90_005, "basic-ammo-vhp", "Basic VHP Ammo", ItemCategory.Ammunition, 10, "Core Book", 344,
         Ammo: new AmmoInfo(AmmoKind.Round, AmmoEffect.Lethal, [Caliber.VeryHeavyPistol], 10));
 
-    private static readonly NpcCatalog Items = new([.. Catalog.Items, Tommyknocker, PublicDefender, MicroCutie, Shells, PistolRounds]);
+    private static readonly CatalogItem Convenience = new(90_006, "faisal-s-convenience", "Faisal's Convenience", ItemCategory.Weapon, 20, "Toggle's Temple", 5,
+        Weapon: new WeaponInfo(WeaponClass.VeryHeavyPistol, WeaponSkill.Handgun, WeaponQuality.Standard, false, null, "4d6", 1, 1, false, 8, [Caliber.VeryHeavyPistol]));
+    private static readonly CatalogItem BasicAmmo = new(90_007, "basic-ammo", "Basic Ammo", ItemCategory.Ammunition, 10, "Core Book", 344,
+        Ammo: new AmmoInfo(AmmoKind.Round, AmmoEffect.Lethal, [Caliber.VeryHeavyPistol], 10));
+
+    private static readonly NpcCatalog Items = new([.. Catalog.Items, Tommyknocker, PublicDefender, MicroCutie, Shells, PistolRounds, Convenience, BasicAmmo]);
 
     private static CharacterSheet Sheet() => CompletePackage() with
     {
@@ -117,5 +122,25 @@ public class WeaponModeSheetTests
 
         sheet = InventoryOperations.SetDestroyed(sheet, "pd", false, Change(sheet));
         sheet.Inventory.Single(e => e.InstanceId == "pd").Weapon!.Destroyed.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Disposable_weapon_comes_loaded_and_refuses_a_reload()
+    {
+        var sheet = CompletePackage() with
+        {
+            Creation = CompletePackage().Creation with { Finalized = true },
+            Inventory = [new InventoryEntry { InstanceId = "vhp", ItemId = PistolRounds.Id, Caliber = Caliber.VeryHeavyPistol, Rounds = 20 }],
+        };
+        sheet = Inventory.Purchase(sheet, new PurchaseRequest(0, Convenience.Id, Received: ItemOrigin.Gift), Change(sheet));
+
+        var gun = sheet.Inventory.Single(e => e.ItemId == Convenience.Id);
+        gun.Weapon!.LoadedRounds.Should().Be(8);
+        gun.Weapon.LoadedAmmoItemId.Should().Be(BasicAmmo.Id);
+        Calculator.Calculate(sheet.Normalize(), Items).Weapons.Single(w => w.InstanceId == gun.InstanceId).NoReload.Should().BeTrue();
+
+        sheet = Inventory.Fire(sheet, new FireRequest(0, gun.InstanceId, FireMode.Single, 1), Change(sheet));
+        var reload = () => Inventory.Reload(sheet, new ReloadRequest(0, gun.InstanceId), Change(sheet));
+        reload.Should().Throw<RequestValidationException>();
     }
 }

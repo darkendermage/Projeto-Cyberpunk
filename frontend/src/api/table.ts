@@ -35,8 +35,11 @@ export const tableApi = {
   addEncounterTokens: (id: number) => request<SceneView>(`/table/scenes/${id}/encounter-tokens`, { method: 'POST' }),
   /** A new fight from the chosen tokens, linked to the scene. */
   /** Switches on an implant of a fighter of the scene's fight (Sandevistan, Berserk...). */
-  cyber: (sceneId: number, combatantId: string, slug: string) =>
-    request<import('./encounterTypes').EncounterDetail>(`/table/scenes/${sceneId}/cyber`, { method: 'POST', body: json({ combatantId, slug }) }),
+  cyber: (sceneId: number, combatantId: string, slug: string, targets?: string[]) =>
+    request<import('./encounterTypes').EncounterDetail>(`/table/scenes/${sceneId}/cyber`, { method: 'POST', body: json({ combatantId, slug, targets }) }),
+  /** Any installed implant "used": a line in the chat with what it does. */
+  cyberUse: (sceneId: number, combatantId: string, slug: string) =>
+    request<import('./encounterTypes').EncounterDetail>(`/table/scenes/${sceneId}/cyber/use`, { method: 'POST', body: json({ combatantId, slug }) }),
   /** A past session's scenes, and copying one into the open session. */
   sessionScenes: (sessionId: number) => request<SceneSummary[]>(`/table/sessions/${sessionId}/scenes`),
   copySceneToCurrent: (sceneId: number) => request<SceneView>(`/table/scenes/${sceneId}/copy-to-current`, { method: 'POST' }),
@@ -167,7 +170,8 @@ export function playerApi(seat: string) {
     attack: (body: QuickAttack) => request<QuickAttackResult>('/table/play/attack', { method: 'POST', body: json(body), headers }),
     rerollAttack: (seq: number) => request<QuickAttackResult>('/table/play/attack/reroll', { method: 'POST', body: json({ seq }), headers }),
     /** The target's player answers a pending shot: dodge (roll Evasion) or not. */
-    cyber: (slug: string) => request<PlayerEncounter>('/table/play/cyber', { method: 'POST', body: json({ slug }), headers }),
+    cyber: (slug: string, targets?: string[]) => request<PlayerEncounter>('/table/play/cyber', { method: 'POST', body: json({ slug, targets }), headers }),
+    cyberUse: (slug: string) => request<PlayerEncounter>('/table/play/cyber/use', { method: 'POST', body: json({ slug }), headers }),
     defense: (dodge: boolean, move?: string) => request<PlayerEncounter>('/table/play/defense', { method: 'POST', body: json({ dodge, move }), headers }),
     /** The attacker's player rolls the pending Critical Injury. */
     critical: () => request<PlayerEncounter>('/table/play/critical', { method: 'POST', headers }),

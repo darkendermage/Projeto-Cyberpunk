@@ -529,6 +529,18 @@ public sealed class CharacterService(
         return await MutateAsync(id, version, c => inventory.AdjustShield(c.Sheet, -amount, null, c), ct);
     }
 
+    // an implant used at the table starts its cooldown on the campaign clock (Sandevistan 1 h, Nanomatrix 1 day)
+    internal async Task<CharacterDetailDto> StartCooldownAsync(int id, string key, int seconds, string label, CancellationToken ct)
+    {
+        var version = (await SnapshotAsync(id, ct)).Version;
+        return await MutateAsync(id, version, c =>
+        {
+            c.Log(CharacterEventKind.Combat, "cooldown", L.T($"{label} usado na mesa: recarga de {Roles.RoleAbilityOperations.Clock(seconds)}.",
+                $"{label} used at the table: {Roles.RoleAbilityOperations.Clock(seconds)} cooldown."));
+            return c.Sheet with { Cooldowns = new Dictionary<string, long>(c.Sheet.Cooldowns, StringComparer.OrdinalIgnoreCase) { [key] = c.GameNow + seconds } };
+        }, ct);
+    }
+
     // called by the combat table (David's Sandevistan)
     internal async Task<CharacterDetailDto> LoseHumanityAsync(int id, int amount, string reason, CancellationToken ct)
     {

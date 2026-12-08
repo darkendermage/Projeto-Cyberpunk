@@ -248,8 +248,10 @@ export function WeaponsPanel({ detail, run, busy, locked }: Props) {
                               onClick={() => run('weapons/fire', { instanceId: w.instanceId, mode: 'Suppressive' })}>{t('Supressão', 'Suppression')}</Button>
                           </>
                         )}
-                        <IconButton label={t(`Recarregar ${tv(w.name)}`, `Reload ${tv(w.name)}`)} disabled={busy || (w.magazine != null && w.loadedRounds >= w.magazine)}
-                          onClick={() => run('weapons/reload', { instanceId: w.instanceId })}><RotateCcw size={14} /></IconButton>
+                        {w.noReload
+                          ? <span className={styles.source} title={t('Descartável: vem carregada e não pode ser recarregada.', "Disposable: comes loaded and can't be reloaded.")}>{t('Descartável', 'Disposable')}</span>
+                          : <IconButton label={t(`Recarregar ${tv(w.name)}`, `Reload ${tv(w.name)}`)} disabled={busy || (w.magazine != null && w.loadedRounds >= w.magazine)}
+                              onClick={() => run('weapons/reload', { instanceId: w.instanceId })}><RotateCcw size={14} /></IconButton>}
                         {w.loadedAmmo && <span className={styles.source}>{w.loadedAmmo}</span>}
                         {(w.extraMagazines ?? []).map((m) => (
                           <Button key={m.id} variant="ghost" icon={<RotateCcw size={14} />} disabled={busy || m.rounds >= m.capacity}

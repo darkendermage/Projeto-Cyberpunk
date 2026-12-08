@@ -104,6 +104,7 @@ public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperat
                 PricePaid = cost,
                 Notes = (received is not null || request.UnitPrice is not null) && request.Note?.Trim() is { Length: > 0 } note ? note : null,
                 SkillKey = chip?.Key,
+                Weapon = Preloaded(item, change.Catalog),
             });
             // the piece itself is free, but not its Humanity Loss or the foundation it needs
             if (install)
@@ -361,10 +362,18 @@ public sealed class InventoryOperations(CharacterRuleBook rules, CyberwareOperat
         return Replace(sheet, entry with { Weapon = state with { Jammed = jammed } });
     }
 
+    // disposable weapons (weapon-rules.json noReload) leave the shop with a full magazine of basic ammo
+    public static WeaponState? Preloaded(CatalogItem item, NpcCatalog catalog) =>
+        item.Weapon is { Magazine: { } magazine } && WeaponRuleBook.Embedded.NoReload(item.Slug)
+            ? new WeaponState { LoadedRounds = magazine, LoadedAmmoItemId = catalog.Find("basic-ammo")?.Id }
+            : null;
+
     public CharacterSheet Reload(CharacterSheet sheet, ReloadRequest request, CharacterChange change)
     {
         var entry = Find(sheet, request.InstanceId);
         var item = change.Item(entry.ItemId);
+        if (WeaponRuleBook.Embedded.NoReload(item.Slug))
+            throw CharacterChange.Refuse("instanceId", L.T($"{item.Name} é descartável e não pode ser recarregada.", $"{item.Name} is disposable and can't be reloaded."));
         if (request.Magazine is { } extra) return ReloadExtra(sheet, entry, item, request, extra, change);
         if (item.Weapon is not { } w || w.Calibers.Count == 0 || w.Magazine is not { } magazine)
             throw CharacterChange.Refuse("instanceId", L.T($"{item.Name} não tem pente para recarregar.", $"{item.Name} has no magazine to reload."));

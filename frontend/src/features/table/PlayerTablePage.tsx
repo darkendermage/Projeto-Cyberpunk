@@ -402,7 +402,8 @@ export function PlayerTablePage() {
               })}
               onPickUp={(weapon) => void run(async () => { client.setQueryData(tableKeys.playerEncounter(token), await api.pickUp(weapon)); })}
               onUnjam={(weapon) => void run(async () => { client.setQueryData(tableKeys.playerEncounter(token), await api.unjam(weapon)); toast.notify(t('Destravada.', 'Unjammed.')); })}
-              onCyber={(slug) => void run(async () => { client.setQueryData(tableKeys.playerEncounter(token), await api.cyber(slug)); })}
+              onCyber={(slug, targets) => void run(async () => { client.setQueryData(tableKeys.playerEncounter(token), await api.cyber(slug, targets)); })}
+              onCyberUse={(slug) => void run(async () => { await api.cyberUse(slug); })}
               onArmor={(location, delta) => {
                 setArmorBusy(true);
                 void run(async () => {

@@ -86,10 +86,23 @@ public sealed record Combatant
     public Dictionary<string, int> Awareness { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     // implants switched on in this fight (Sandevistan, Berserk...): slug -> until when and what it moved
     public Dictionary<string, ActiveCyberState> ActiveCyber { get; init; } = [];
+    // implants knocked out by EMP / Microwaver: slug -> last Round they are off (CP:R p.345)
+    public Dictionary<string, int> DisabledCyber { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    // FBC EMP Coating layers already burned (Interface RED 3 p.106)
+    public int EmpCoatingUsed { get; init; }
+    // effects that last a while (a Flashbang's Damaged Eye for a minute, Sleep's Unconscious...)
+    public List<TimedCombatEffect> Timed { get; init; } = [];
 }
 
 // UntilRound: last Round it works; InitiativeDelta: what it added to the stored Initiative (given back when it ends)
 public sealed record ActiveCyberState(int UntilRound, int InitiativeDelta = 0);
+
+// Kind: injury (removed when it runs out; InjuryId for PCs) or condition. Source: the area effect that put it.
+public sealed record TimedCombatEffect(string Kind, string Name, int UntilRound, InjuryLocation Location = InjuryLocation.Body,
+    string? InjuryId = null, string? Source = null);
+
+// an installed implant as the fight knows it (packages already opened); Type for EMP hardening
+public sealed record CombatImplant(string Slug, string Name, CyberwareType? Type = null, string? Effect = null);
 
 // taken when the NPC joins
 public sealed record CombatSnapshot
@@ -114,6 +127,8 @@ public sealed record CombatSnapshot
     // the NPC's Role and Rank (a Solo gets Combat Awareness, CP:R p.146)
     public string? Role { get; init; }
     public int RoleRank { get; init; }
+    // its cyberware, for Kerenzikov, Pain Editor, immunities... at the table
+    public List<CombatImplant> Implants { get; init; } = [];
 }
 
 public sealed record CombatWeapon

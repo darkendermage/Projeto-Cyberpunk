@@ -16,7 +16,9 @@ public sealed record PlayerFighterDto(
     // own fighter: implant effects and what's switched on (Sandevistan...)
     IReadOnlyList<Characters.Calculation.CyberTraitLine>? Traits = null, IReadOnlyDictionary<string, ActiveCyberState>? ActiveCyber = null,
     // in the fight but unknown to this seat: shown as "???" with nothing else
-    bool Masked = false);
+    bool Masked = false,
+    // own fighter: every implant (to "use" it in the chat), what EMP knocked out, and the hazards it's immune to
+    IReadOnlyList<ImplantView>? Implants = null, IReadOnlyList<string>? Hazards = null);
 
 // the combat log stays with the GM
 public sealed record PlayerEncounterDto(int Id, string Name, int Round, string? ActiveId, IReadOnlyList<PlayerFighterDto> Queue,
@@ -62,6 +64,7 @@ public static class PlayerEncounters
             numbers ? f.MaxSpBody : null, numbers ? f.MaxSpHead : null, own ? f.MustDeathSave : null, own ? f.DeathSaveTarget : null,
             own ? f.Weapons : null, own ? f.RoundFlags : null,
             own ? f.LuckAvailable : null, f.DodgePenalty, numbers ? f.ShieldHp : null, numbers ? f.ShieldHpMax : null,
-            own ? f.Traits : null, own ? f.ActiveCyber : null);
+            own ? f.Traits : null, own ? f.ActiveCyber : null,
+            Implants: own ? f.Implants : null, Hazards: own ? f.Hazards : null);
     }
 }

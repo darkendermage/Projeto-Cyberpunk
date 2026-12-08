@@ -58,6 +58,8 @@ public sealed record WeaponRule
     public Text? MinBodyNote { get; init; }
     // cyberware slug the weapon won't work without
     public string? Requires { get; init; }
+    // disposable: comes with a full magazine of basic ammo and can't be reloaded (Faisal's, Toggle's Temple)
+    public bool NoReload { get; init; }
     public ThrowRule? Throw { get; init; }
     public AttachmentRule? Attachments { get; init; }
     public List<Text> Notes { get; init; } = [];
@@ -207,6 +209,8 @@ public sealed class WeaponRuleBook
         if (rule.Slots is { } slots && slotsRequired > slots) return false;
         return rule.Types.Count > 0 ? rule.Types.Contains(type) : !exotic || exoticAllowed;
     }
+
+    public bool NoReload(string? slug) => For(slug)?.NoReload == true;
 
     // the catalog's magazine plus the extra ones the rule declares
     public MagazineRule? Magazine(string? slug, string? id) =>

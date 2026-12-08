@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CyberpunkDb.Application.Characters;
 using CyberpunkDb.Application.Common;
 using CyberpunkDb.Application.Npcs.Rules;
 using CyberpunkDb.Domain.Enums;
@@ -41,6 +42,8 @@ public sealed record CombatRulesDocument
     public Ruled<string> Shields { get; init; } = new();
     public Ruled<EnvironmentDamage[]> Environment { get; init; } = new();
     public Ruled<bool> EnvironmentNoCrits { get; init; } = new();
+    // no-damage ammo and implants: the targets roll, the immune skip it (CP:R p.345-346)
+    public Ruled<AreaEffectRule[]> AreaEffects { get; init; } = new();
     public Ruled<GenericCombatant> Generic { get; init; } = new();
     public Ruled<bool> NpcAmmo { get; init; } = new();
 
@@ -64,6 +67,31 @@ public sealed record SuppressiveRule(string Check, int RangeMeters, string Effec
 public sealed record CoverMaterial(string Id, string Label, int Thick, int Thin);
 public sealed record CoverExample(string Label, string Material, bool Thick, int Hp);
 public sealed record EnvironmentDamage(string Id, string Label, string Damage, bool BypassArmor, string Note);
+
+// Skill + Stat + 1d10 against Dv. On a failure: injuries (no Bonus Damage) and conditions for Rounds (null = until
+// treated), damage straight to HP, Disable pieces of cyberware for Rounds, or Ignite (an environment id). Immune: the
+// hazard that skips the whole effect; an injury's own Immune skips only that injury. Cyber: an implant's activation.
+public sealed record AreaEffectRule
+{
+    public string Id { get; init; } = "";
+    public string Label { get; init; } = "";
+    public string? Skill { get; init; }
+    public string? Stat { get; init; }
+    public int? Dv { get; init; }
+    public int? Rounds { get; init; }
+    public AreaInjury[] Injuries { get; init; } = [];
+    public string[] Conditions { get; init; } = [];
+    public string? Damage { get; init; }
+    public int Disable { get; init; }
+    public string? Ignite { get; init; }
+    public string? Immune { get; init; }
+    public bool Cyber { get; init; }
+    public string? Source { get; init; }
+    public bool Complementary { get; init; }
+    public string? Note { get; init; }
+}
+
+public sealed record AreaInjury(string Name, InjuryLocation Location, string? Immune = null);
 public sealed record GenericCombatant(
     int Ref, int Dex, int Body, int Will, int Move, int Hp, int SpBody, int SpHead, int AttackBase, int EvasionBase, string Damage, WeaponClass WeaponClass);
 

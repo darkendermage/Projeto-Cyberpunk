@@ -77,6 +77,29 @@ public sealed partial class CharacterRuleBook
     public bool InFbc(CharacterSheet sheet, NpcCatalog catalog) =>
         sheet.Cyberware.Any(c => catalog.Find(c.ItemId) is { } item && IsFbcBody(item));
 
+    // pieces inside a package (Bioexotic, FBC body, Neuroport...), empty when it isn't one
+    public IReadOnlyList<string> BundlePieces(string slug) =>
+        Document.Cyberware.Bundles.Value.FirstOrDefault(b => b.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase))?.Pieces ?? [];
+
+    // the items plus what their packages carry
+    public List<CatalogItem> WithBundles(IEnumerable<CatalogItem> items, NpcCatalog catalog)
+    {
+        var all = new List<CatalogItem>();
+        foreach (var item in items)
+        {
+            all.Add(item);
+            all.AddRange(BundlePieces(item.Slug).Select(catalog.Find).OfType<CatalogItem>());
+        }
+        return all;
+    }
+
+    public IEnumerable<string> WithBundles(IEnumerable<string> slugs) => slugs.SelectMany(s => BundlePieces(s).Prepend(s));
+
+    // implant SP (Subdermal...), a package's best piece included (Demonique, Militech Enforcer...)
+    public int? ImplantSp(string slug) =>
+        Shared.CyberwareStoppingPower(slug)
+        ?? BundlePieces(slug).Select(Shared.CyberwareStoppingPower).Where(sp => sp is not null).Max();
+
     // @home -> home district, @choose -> the chosen specialization (or stays as is if not chosen yet)
     public static string ResolveKey(string ruleKey, string home, IReadOnlyDictionary<string, string>? choices = null)
     {
